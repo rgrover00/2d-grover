@@ -1,25 +1,6 @@
-// World units: 1 unit = 1 map tile (16 px). Map x -> world X, map y -> world Z.
-export const TILE_PX = 16;
-export const STOREY_HEIGHT = 3; // drop between one floor and the next
-export const WALL_HEIGHT = 1.6; // back walls (the top floor row of each room)
-export const PLAYER_SPEED = 4; // tiles per second
-
-// Floor-map contract (every floor must follow it):
-// - Tile rows LEVEL.top .. LEVEL.bottom-1 are flat floor; row LEVEL.top holds
-//   the rooms' back walls, which are raised into 3D walls.
-// - The stairwell (tile columns STAIR.x0 .. STAIR.x1-1) is open at the top and
-//   bottom edge; outside the flat rows it becomes stairs down to the next floor.
-export const LEVEL = { top: 4, bottom: 11 };
-export const STAIR = { x0: 11, x1: 14 };
-
-// Floors stack forever in both directions, repeating this list.
-// The PNG is the art; the Tiled JSON supplies the `boundaries` and `spawnpoints` layers.
-// Add a floor by dropping its PNG + Tiled JSON in /public and listing it here.
-export const floors = [
-  { name: "Home", sprite: "./map.png", map: "./map.json" },
-];
-
-export const dialogueData = {
+// What each named object in a floor's Tiled `boundaries` layer says.
+// Keys must match the object names in the map JSON.
+export const DIALOGUE = {
 
 "pc":  
 "This is my big computer! It’s like my toolbox. I use it to fix the internet and make cool things on the screen. You know how you use crayons to draw pictures? I use my keyboard to draw computer puzzles. Sometimes I even play games when I have extra time!",  
