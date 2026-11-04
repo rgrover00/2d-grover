@@ -110,8 +110,3 @@ export function displayDialogue(text, onDisplayEnd) {
     ui.box?.addEventListener("click", onInteract);
   }, 50);
 }
-
-export function setCamScale(k) {
-  const resizeFactor = k.width() / k.height();
-  k.camScale(k.vec2(resizeFactor < 1 ? 1 : 1.5));
-}

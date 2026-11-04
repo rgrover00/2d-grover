@@ -1,180 +1,256 @@
-import { scaleFactor, dialogueData } from "./constants";
-import { k } from "./kaboomCtx";
-import { displayDialogue, setCamScale } from "./utils";
-import { loadFloors, createChunkManager } from "./chunks";
+import * as THREE from "three";
+import { dialogueData, PLAYER_SPEED } from "./constants";
+import { displayDialogue } from "./utils";
+import { loadFloors, createChunkManager, createHeightFn } from "./world";
+import { createPlayer } from "./player";
 
 // ==========================================
-// 1. ASSET LOADING
+// 1. RENDERER, SCENE, CAMERA
 // ==========================================
-k.loadSprite("spritesheet", "./spritesheet.png", {
-  sliceX: 39,
-  sliceY: 31,
-  anims: {
-    "idle-down": 936,
-    "walk-down": { from: 936, to: 939, loop: true, speed: 8 },
-    "idle-side": 975,
-    "walk-side": { from: 975, to: 978, loop: true, speed: 8 },
-    "idle-up": 1014,
-    "walk-up": { from: 1014, to: 1017, loop: true, speed: 8 },
-  },
-});
+const canvas = document.getElementById("game");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 
-k.setBackground(k.Color.fromHex("#1D1D1D"));
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1d1d1d);
+scene.fog = new THREE.Fog(0x1d1d1d, 16, 34);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3a48, 2.2));
+const sun = new THREE.DirectionalLight(0xffffff, 1.4);
+sun.position.set(4, 10, 6);
+scene.add(sun);
+
+const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+const CAMERA_OFFSET = new THREE.Vector3(0, 8.5, 8);
+
+function resize() {
+  const w = window.innerWidth;
+  const h = window.innerHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+window.addEventListener("resize", resize);
+resize();
 
 // ==========================================
-// 2. MAIN SCENE
+// 2. GAME
 // ==========================================
-k.scene("main", (loadedFloors) => {
+async function start() {
+  const [loadedFloors, player] = await Promise.all([loadFloors(), createPlayer()]);
   const floorLabel = document.getElementById("floor-indicator");
+  const heightAt = createHeightFn(loadedFloors[0].depth);
 
-  const player = k.add([
-    k.sprite("spritesheet", { anim: "idle-down" }),
-    k.area({ shape: new k.Rect(k.vec2(0, 3), 10, 10) }),
-    k.body(),
-    k.anchor("center"),
-    k.pos(),
-    k.scale(scaleFactor),
-    k.z(10), // floors are spawned later, so keep the player drawn on top
-    { speed: 250, direction: "down", isInDialogue: false },
-    "player",
-  ]);
-
-  const spawn = loadedFloors[0].spawn;
-  if (spawn) player.pos = k.vec2(spawn.x * scaleFactor, spawn.y * scaleFactor);
-
-  // Endless floors: walking up counts up, walking down counts down.
-  const chunkManager = createChunkManager(k, loadedFloors, {
+  const chunks = createChunkManager(scene, loadedFloors, {
     onChange: (index, floor) => {
       if (floorLabel) floorLabel.textContent = `Floor ${-index} · ${floor.name}`;
     },
   });
-  chunkManager.update(player.pos.y);
 
-  // One handler for every interactive object on every floor.
-  player.onCollide("interactable", (obj) => {
-    const text = dialogueData[obj.dialogueKey];
-    if (!text || player.isInDialogue) return;
+  const spawn = loadedFloors[0].spawn ?? { x: loadedFloors[0].width / 2, z: 8 };
+  player.x = spawn.x;
+  player.z = spawn.z;
+  scene.add(player.object);
+  chunks.update(player.z);
+
+  const input = setupInputs(player, chunks, heightAt);
+  const lookTarget = new THREE.Vector3(player.x, heightAt(player.z), player.z);
+  let touching = new Set();
+
+  const timer = new THREE.Timer();
+  renderer.setAnimationLoop((timestamp) => {
+    timer.update(timestamp);
+    const dt = Math.min(timer.getDelta(), 1 / 30);
+    const t = timer.getElapsed();
+
+    if (!player.isInDialogue) {
+      const { dx, dz } = input.movement(dt);
+      if (dx || dz) movePlayer(player, dx, dz, chunks.nearby(player.z).boxes);
+    }
+    chunks.update(player.z);
+    touching = checkInteractions(player, chunks, touching);
+
+    const y = heightAt(player.z);
+    player.object.position.set(player.x, y, player.z);
+    player.update(dt);
+
+    for (const gem of chunks.gems()) {
+      gem.rotation.y = t * 1.5;
+      gem.position.y = gem.userData.baseY + Math.sin(t * 2.5 + gem.position.x) * 0.08;
+    }
+
+    // Camera: smooth follow, a little further back on portrait screens.
+    const k = 1 - Math.exp(-dt * 6);
+    lookTarget.lerp(new THREE.Vector3(player.x, y + 0.5, player.z), k);
+    const offset = CAMERA_OFFSET.clone().multiplyScalar(camera.aspect < 1 ? 1.5 : 1);
+    camera.position.copy(lookTarget).add(offset);
+    camera.lookAt(lookTarget);
+
+    renderer.render(scene, camera);
+  });
+
+  if (import.meta.env.DEV) window.__game = { THREE, scene, camera, player, chunks, heightAt };
+}
+
+start();
+
+// ==========================================
+// 3. HELPERS
+// ==========================================
+
+const overlaps = (p, b, pad = 0) =>
+  p.x + p.halfSize + pad > b.x0 &&
+  p.x - p.halfSize - pad < b.x1 &&
+  p.z + p.halfSize + pad > b.z0 &&
+  p.z - p.halfSize - pad < b.z1;
+
+// Axis-separated AABB movement against the map's boundary boxes.
+function movePlayer(player, dx, dz, boxes) {
+  const eps = 1e-4;
+  player.x += dx;
+  for (const b of boxes) {
+    if (!overlaps(player, b)) continue;
+    player.x = dx > 0 ? b.x0 - player.halfSize - eps : b.x1 + player.halfSize + eps;
+  }
+  player.z += dz;
+  for (const b of boxes) {
+    if (!overlaps(player, b)) continue;
+    player.z = dz > 0 ? b.z0 - player.halfSize - eps : b.z1 + player.halfSize + eps;
+  }
+}
+
+// Walking into a named object opens its dialogue (once per touch).
+function checkInteractions(player, chunks, previous) {
+  const now = new Set();
+  for (const it of chunks.nearby(player.z).interactables) {
+    if (!overlaps(player, it, 0.06)) continue;
+    now.add(it.key);
+    if (previous.has(it.key) || player.isInDialogue) continue;
+    const text = dialogueData[it.name];
+    if (!text) continue;
     player.isInDialogue = true;
+    player.idle();
     displayDialogue(text, () => (player.isInDialogue = false));
-  });
+  }
+  return now;
+}
 
-  // Camera: follow vertically, keep the floor framed horizontally.
-  const worldWidth = loadedFloors[0].width;
-  setCamScale(k);
-  k.onResize(() => setCamScale(k));
-  k.onUpdate(() => {
-    chunkManager.update(player.pos.y);
-
-    const halfView = k.width() / k.camScale().x / 2;
-    const camX =
-      halfView * 2 >= worldWidth
-        ? worldWidth / 2
-        : k.clamp(player.pos.x, halfView, worldWidth - halfView);
-    k.camPos(camX, player.pos.y - 100);
-  });
-
-  setupInputs(player);
-
-  if (import.meta.env.DEV) window.__game = { k, player, chunkManager };
-});
-
-loadFloors(k).then((loadedFloors) => k.go("main", loadedFloors));
-
-// ==========================================
-// 3. HELPER FUNCTIONS
-// ==========================================
-
-function setupInputs(player) {
-  const stopAnims = () => {
-    if (player.direction === "down") player.play("idle-down");
-    else if (player.direction === "up") player.play("idle-up");
-    else player.play("idle-side");
+function setupInputs(player, chunks, heightAt) {
+  const keys = new Set();
+  const KEYMAP = {
+    ArrowLeft: "left", KeyA: "left",
+    ArrowRight: "right", KeyD: "right",
+    ArrowUp: "up", KeyW: "up",
+    ArrowDown: "down", KeyS: "down",
   };
-
-  // Mouse / Touch Input
-  k.onMouseDown((mouseBtn) => {
-    if (mouseBtn !== "left" || player.isInDialogue) return;
-
-    const worldMousePos = k.toWorld(k.mousePos());
-    player.moveTo(worldMousePos, player.speed);
-
-    const mouseAngle = player.pos.angle(worldMousePos);
-    updateAnimationByAngle(player, mouseAngle);
+  window.addEventListener("keydown", (e) => {
+    const dir = KEYMAP[e.code];
+    if (!dir) return;
+    keys.add(dir);
+    if (e.code.startsWith("Arrow")) e.preventDefault();
   });
-
-  k.onMouseRelease(stopAnims);
-  k.onKeyRelease(stopAnims);
+  window.addEventListener("keyup", (e) => {
+    const dir = KEYMAP[e.code];
+    if (!dir) return;
+    keys.delete(dir);
+    player.idle();
+  });
+  window.addEventListener("blur", () => keys.clear());
 
   // Wheel / trackpad: scrolling walks the player up or down.
-  let scrollBudget = 0; // pixels still to walk; negative = up
-  const maxBudget = 600;
-  k.onScroll((delta) => {
-    if (player.isInDialogue) return;
-    scrollBudget = k.clamp(scrollBudget + delta.y, -maxBudget, maxBudget);
+  let scrollBudget = 0; // tiles still to walk; negative = up (north)
+  canvas.addEventListener(
+    "wheel",
+    (e) => {
+      e.preventDefault();
+      if (player.isInDialogue) return;
+      scrollBudget = THREE.MathUtils.clamp(scrollBudget + e.deltaY / 60, -6, 6);
+    },
+    { passive: false }
+  );
+
+  // Click / tap and hold: walk toward the pointer on the floor.
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  let pointer = null; // { x, y } in client px while held
+  canvas.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    pointer = { x: e.clientX, y: e.clientY };
+    canvas.setPointerCapture(e.pointerId);
   });
-
-  const anyDown = (...keys) => keys.some((key) => k.isKeyDown(key));
-
-  // Keyboard Input (Using onUpdate for smooth continuous movement)
-  k.onUpdate(() => {
-    if (player.isInDialogue) {
-      scrollBudget = 0;
-      return;
-    }
-
-    const left = anyDown("left", "a");
-    const right = anyDown("right", "d");
-    const up = anyDown("up", "w");
-    const down = anyDown("down", "s");
-    const pressed = left + right + up + down;
-
-    if (pressed === 0 && scrollBudget !== 0) {
-      const dir = Math.sign(scrollBudget);
-      const step = player.speed * k.dt();
-      if (dir < 0) movePlayer(player, "up", "walk-up", player.flipX, 0, -player.speed);
-      else movePlayer(player, "down", "walk-down", player.flipX, 0, player.speed);
-      scrollBudget = Math.abs(scrollBudget) <= step ? 0 : scrollBudget - dir * step;
-      if (scrollBudget === 0) stopAnims();
-      return;
-    }
-    if (pressed > 0) scrollBudget = 0;
-
-    // Strict 4-way movement check: ensures only ONE direction is pressed at a time.
-    if (pressed !== 1) return;
-
-    if (right) movePlayer(player, "right", "walk-side", false, player.speed, 0);
-    else if (left) movePlayer(player, "left", "walk-side", true, -player.speed, 0);
-    else if (up) movePlayer(player, "up", "walk-up", player.flipX, 0, -player.speed);
-    else if (down) movePlayer(player, "down", "walk-down", player.flipX, 0, player.speed);
+  canvas.addEventListener("pointermove", (e) => {
+    if (pointer) pointer = { x: e.clientX, y: e.clientY };
   });
-}
+  const release = () => {
+    if (!pointer) return;
+    pointer = null;
+    player.idle();
+  };
+  canvas.addEventListener("pointerup", release);
+  canvas.addEventListener("pointercancel", release);
 
-// DRY helper to handle animation, state, and movement simultaneously
-function movePlayer(player, dir, anim, flip, dx, dy) {
-  player.flipX = flip;
-  if (player.curAnim() !== anim) player.play(anim);
-  player.direction = dir;
-  player.move(dx, dy);
-}
-
-// DRY helper for the mouse angle calculations
-function updateAnimationByAngle(player, angle) {
-  const lowerBound = 50;
-  const upperBound = 125;
-
-  if (angle > lowerBound && angle < upperBound) {
-    if (player.curAnim() !== "walk-up") player.play("walk-up");
-    player.direction = "up";
-  } else if (angle < -lowerBound && angle > -upperBound) {
-    if (player.curAnim() !== "walk-down") player.play("walk-down");
-    player.direction = "down";
-  } else if (Math.abs(angle) > upperBound) {
-    player.flipX = false;
-    if (player.curAnim() !== "walk-side") player.play("walk-side");
-    player.direction = "right";
-  } else if (Math.abs(angle) < lowerBound) {
-    player.flipX = true;
-    if (player.curAnim() !== "walk-side") player.play("walk-side");
-    player.direction = "left";
+  function pointerTarget() {
+    ndc.set((pointer.x / window.innerWidth) * 2 - 1, -(pointer.y / window.innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const hit = raycaster.intersectObjects(chunks.walkables(), false)[0];
+    if (hit) return hit.point;
+    // Off the floor (the void): aim at the player's own height instead.
+    const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -heightAt(player.z));
+    return raycaster.ray.intersectPlane(plane, new THREE.Vector3());
   }
+
+  function walk(dir, dt) {
+    const step = PLAYER_SPEED * dt;
+    player.direction = dir;
+    if (dir === "left") player.play("walk-side", true);
+    else if (dir === "right") player.play("walk-side", false);
+    else player.play(dir === "up" ? "walk-up" : "walk-down");
+    return {
+      dx: dir === "left" ? -step : dir === "right" ? step : 0,
+      dz: dir === "up" ? -step : dir === "down" ? step : 0,
+    };
+  }
+
+  return {
+    movement(dt) {
+      if (player.isInDialogue) {
+        scrollBudget = 0;
+        return { dx: 0, dz: 0 };
+      }
+
+      if (pointer) {
+        scrollBudget = 0;
+        const target = pointerTarget();
+        if (!target) return { dx: 0, dz: 0 };
+        const vx = target.x - player.x;
+        const vz = target.z - player.z;
+        const dist = Math.hypot(vx, vz);
+        if (dist < 0.1) {
+          player.idle();
+          return { dx: 0, dz: 0 };
+        }
+        const step = Math.min(dist, PLAYER_SPEED * dt);
+        const dir =
+          Math.abs(vz) > Math.abs(vx) ? (vz < 0 ? "up" : "down") : vx < 0 ? "left" : "right";
+        walk(dir, dt);
+        return { dx: (vx / dist) * step, dz: (vz / dist) * step };
+      }
+
+      // Strict 4-way keyboard movement, as in 2D: exactly one direction.
+      if (keys.size === 1) {
+        scrollBudget = 0;
+        return walk([...keys][0], dt);
+      }
+      if (keys.size > 1) return { dx: 0, dz: 0 };
+
+      if (scrollBudget !== 0) {
+        const dir = scrollBudget < 0 ? "up" : "down";
+        const step = PLAYER_SPEED * dt;
+        const move = walk(dir, dt);
+        scrollBudget = Math.abs(scrollBudget) <= step ? 0 : scrollBudget - Math.sign(scrollBudget) * step;
+        if (scrollBudget === 0) player.idle();
+        return move;
+      }
+      return { dx: 0, dz: 0 };
+    },
+  };
 }
