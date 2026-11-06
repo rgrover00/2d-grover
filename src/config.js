@@ -5,6 +5,7 @@ export const STOREY_HEIGHT = 3; // drop from one floor to the next
 export const WALL_HEIGHT = 1.6; // back and side walls
 export const LEDGE_HEIGHT = 0.3; // front edges, kept low so they never hide the room
 export const WALL_THICKNESS = 0.25;
+export const STEPS_PER_TILE = 4; // stair treads per tile of run (finer steps = smoother walk)
 
 export const PLAYER = {
   speed: 4, // tiles per second

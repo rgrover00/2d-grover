@@ -8,9 +8,11 @@ import {
   WALL_HEIGHT,
   LEDGE_HEIGHT,
   WALL_THICKNESS,
+  STEPS_PER_TILE,
   COLORS,
 } from "../../config.js";
 import { alphaReader } from "../textures.js";
+import { stairProfile } from "./height.js";
 
 const SLAB_DEPTH = 0.6;
 const tmpColor = new THREE.Color();
@@ -136,19 +138,19 @@ export function buildFloor({ name, texture, mapData }) {
     if (z1 > z0) solids.push(block(b.x0, 0, z0, b.x1, WALL_HEIGHT, z1, COLORS.wall));
   }
 
-  // 5. Stairs down to the next floor, with rails.
-  const rampLength = D - (LEVEL.bottom - LEVEL.top);
-  const steps = Math.round(rampLength * 2);
-  const stepDepth = rampLength / steps;
+  // 5. Stairs down to the next floor, with rails (shape shared with height.js).
+  const stairs = stairProfile(D);
+  const rampLength = stairs.length;
   const stairW = STAIR.x1 - STAIR.x0;
-  for (let k = 0; k < steps; k++) {
-    const top = -((k + 0.5) / steps) * STOREY_HEIGHT;
-    const z0 = LEVEL.bottom + k * stepDepth;
-    solids.push(block(STAIR.x0, top - SLAB_DEPTH, z0, STAIR.x1, top, z0 + stepDepth, COLORS.step));
-    const zt = 7 + (k % 2) * 0.5; // reuse the hallway floor art, half a tile per step
-    const tread = artQuad(stairW, stepDepth, [STAIR.x0, zt, STAIR.x1, zt + 0.5], W, D);
+  for (let k = 0; k < stairs.steps; k++) {
+    const top = stairs.topOf(k);
+    const z0 = stairs.start + k * stairs.tread;
+    solids.push(block(STAIR.x0, top - SLAB_DEPTH, z0, STAIR.x1, top, z0 + stairs.tread, COLORS.step));
+    // reuse the hallway floor art, cycling through a tile's rows
+    const zt = 7 + (k % STEPS_PER_TILE) / STEPS_PER_TILE;
+    const tread = artQuad(stairW, stairs.tread, [STAIR.x0, zt, STAIR.x1, zt + 1 / STEPS_PER_TILE], W, D);
     tread.rotateX(-Math.PI / 2);
-    tread.translate(STAIR.x0 + stairW / 2, top + 0.003, z0 + stepDepth / 2);
+    tread.translate(STAIR.x0 + stairW / 2, top, z0 + stairs.tread / 2);
     art.push(tread);
   }
   const railLength = Math.hypot(rampLength, STOREY_HEIGHT);

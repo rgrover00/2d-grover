@@ -24,6 +24,7 @@ export class Player {
   object = new THREE.Group();
 
   #texture;
+  #shadow;
   #anim = "idle-down";
   #flip = false;
   #time = 0;
@@ -41,14 +42,22 @@ export class Player {
     const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, alphaTest: 0.5 }));
     sprite.center.set(0.5, 0.06); // stand on the feet
     sprite.scale.set(1.15, 1.15, 1);
+    sprite.renderOrder = 2; // after the shadow
 
-    const shadow = new THREE.Mesh(
+    // Drawn over whatever is under the player, so stair edges never cut it.
+    this.#shadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.28, 20).rotateX(-Math.PI / 2),
-      new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.35, depthWrite: false })
+      new THREE.MeshBasicMaterial({
+        color: 0x000000,
+        transparent: true,
+        opacity: 0.35,
+        depthWrite: false,
+        depthTest: false,
+      })
     );
-    shadow.position.y = 0.02;
+    this.#shadow.renderOrder = 1;
 
-    this.object.add(shadow, sprite);
+    this.object.add(this.#shadow, sprite);
     this.#show(ANIMS[this.#anim][0]);
   }
 
@@ -64,12 +73,17 @@ export class Player {
     this.#play(side ? "idle-side" : `idle-${this.direction}`, this.#flip);
   }
 
-  /** Advance the animation and place the sprite at (x, y, z). */
-  update(dt, y) {
+  /**
+   * Advance the animation and place the player.
+   * @param {number} y walking height (smooth, also on stairs)
+   * @param {number} groundY the surface right under the feet (the step), for the shadow
+   */
+  update(dt, y, groundY = y) {
     this.#time += dt;
     const [from, to] = ANIMS[this.#anim];
     this.#show(from + (Math.floor(this.#time * FPS) % (to - from + 1)));
     this.object.position.set(this.x, y, this.z);
+    this.#shadow.position.y = groundY - y + 0.02;
   }
 
   #play(anim, flip) {

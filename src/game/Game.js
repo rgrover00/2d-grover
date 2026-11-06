@@ -1,14 +1,14 @@
 import * as THREE from "three";
-import { CHUNK_RADIUS, COLORS, PLAYER } from "../config.js";
+import { CHUNK_RADIUS, COLORS, PLAYER, STOREY_HEIGHT } from "../config.js";
 import { DIALOGUE } from "../content/dialogue.js";
 import { openDialogue } from "../ui/dialogue.js";
-import { setFloorLabel } from "../ui/hud.js";
+import { floorLabel, setFloorLabel } from "../ui/hud.js";
 import { CameraRig } from "./CameraRig.js";
 import { Input } from "./Input.js";
 import { Player } from "./Player.js";
 import { moveWithCollisions, overlaps } from "./physics.js";
 import { ChunkManager } from "./world/ChunkManager.js";
-import { createHeightFn } from "./world/height.js";
+import { createGroundFn, createHeightFn } from "./world/height.js";
 import { loadFloors } from "./world/loadFloors.js";
 
 const MAX_FRAME_TIME = 0.1; // seconds; longer frames (tab switch, hitch) are capped
@@ -25,6 +25,10 @@ export class Game {
   #chunks;
   #input;
   #heightAt;
+  #groundAt;
+  #heading = "down"; // last vertical direction walked, for the floor label
+  #labelY = NaN;
+  #labelHeading = null;
   #inDialogue = false;
   #touching = new Set();
   #touchingNext = new Set();
@@ -53,10 +57,8 @@ export class Game {
     ]);
     this.#player = player;
     this.#heightAt = createHeightFn(floors[0].depth);
-    this.#chunks = new ChunkManager(this.#scene, floors, {
-      radius: CHUNK_RADIUS,
-      onChange: (index, floor) => setFloorLabel(index, floor.name),
-    });
+    this.#groundAt = createGroundFn(floors[0].depth);
+    this.#chunks = new ChunkManager(this.#scene, floors, { radius: CHUNK_RADIUS });
 
     const spawn = floors[0].spawn ?? { x: floors[0].width / 2, z: floors[0].depth / 2 };
     player.x = spawn.x;
@@ -83,6 +85,7 @@ export class Game {
       if (move.direction) {
         player.walk(move.direction);
         moveWithCollisions(player, move.dx, move.dz, this.#chunks.colliders);
+        if (move.dz) this.#heading = move.dz < 0 ? "up" : "down";
       } else {
         player.idle();
       }
@@ -92,7 +95,12 @@ export class Game {
     this.#checkInteractions();
 
     const y = this.#heightAt(player.z);
-    player.update(dt, y);
+    player.update(dt, y, this.#groundAt(player.z));
+    if (y !== this.#labelY || this.#heading !== this.#labelHeading) {
+      this.#labelY = y;
+      this.#labelHeading = this.#heading;
+      setFloorLabel(floorLabel(-y / STOREY_HEIGHT, (i) => this.#chunks.floorAt(i), this.#heading));
+    }
     this.#chunks.animate(this.#timer.getElapsed(), !this.#reducedMotion.matches);
     this.#rig.follow(dt, player.x, y + 0.5, player.z);
     this.#renderer.render(this.#scene, this.#rig.camera);
