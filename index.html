@@ -2,15 +2,25 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- viewport-fit=cover: draw edge to edge; the UI keeps clear of the Dynamic Island and home indicator with safe-area insets -->
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#1d1d1d" />
+    <meta name="color-scheme" content="dark" />
+    <!-- Add to Home Screen: full-screen, no browser chrome -->
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Grover 3D" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="./icon-180.png" />
     <title>Grover’s 3D Tech Adventure</title>
     <meta name="description" content="Explore Ronnie Grover’s interactive 3D portfolio built with three.js." />
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>" />
     <!-- start downloading the game art in parallel with the JavaScript -->
-    <link rel="preload" href="/map.png" as="image" crossorigin="anonymous" />
-    <link rel="preload" href="/spritesheet.png" as="image" crossorigin="anonymous" />
-    <link rel="preload" href="/map.json" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="./map.png" as="image" crossorigin="anonymous" />
+    <link rel="preload" href="./spritesheet.png" as="image" crossorigin="anonymous" />
+    <link rel="preload" href="./map.json" as="fetch" crossorigin="anonymous" />
+    <link rel="preload" href="./rubik.ttf" as="font" type="font/ttf" crossorigin="anonymous" />
     <script type="module">
       (function () {
         const measurementId = import.meta.env.VITE_GA_MEASUREMENT_ID ?? "";
@@ -33,20 +43,21 @@
   </head>
   <body>
     <div id="app">
-      <div class="note">
+      <div class="note glass" id="note" data-state="open">
         <ul id="note-list">
-          <li>Welcome to my Grover's 3D Tech Adventure portfolio! Tap or click the floor to walk.</li>
+          <li>Welcome to my Grover's 3D Tech Adventure portfolio! Tap the floor to walk there, or press and hold to steer.</li>
           <li>Walk into anything with a gold gem — the computer, bookshelf, TV and more tell stories!</li>
           <li>Scroll, or take the stairs in the hallway — the floors never end.</li>
         </ul>
       </div>
+      <button id="help" class="glass icon-button" type="button" aria-controls="note" aria-expanded="true" aria-label="How to play">?</button>
 
       <canvas id="game" aria-label="Grover’s 3D portfolio game. Use the arrow keys or WASD to walk."></canvas>
 
-      <div id="floor-indicator" aria-hidden="true"></div>
+      <div id="floor-indicator" class="glass" aria-hidden="true"></div>
 
       <div id="textbox-container" hidden>
-        <div id="textbox" role="dialog" aria-live="polite" aria-labelledby="dialogue">
+        <div id="textbox" class="glass" role="dialog" aria-live="polite" aria-labelledby="dialogue">
           <p id="dialogue" class="ui-text"></p>
           <div class="btn-container">
             <button id="close" class="ui-close-button" type="button">Close</button>

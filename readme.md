@@ -8,11 +8,12 @@ Instead of just reading a boring list of projects, you get to **walk around, cli
 
 This is a website where you:
 
-* 👆 Tap or click the floor to walk, or use the arrow keys / WASD.
+* 👆 Tap the floor to walk there, press and hold to steer, or use the arrow keys / WASD.
 * 🖱️ Scroll to walk up and down the endless hallway stairs.
 * 💎 Walk into anything with a gold gem to hear its story.
 * 💬 Talk to objects (like my computer, books, or TV) to learn about me.
-* ❌ After reading a menu, click **Close** to keep exploring.
+* ❌ After reading a menu, tap anywhere, swipe it down, or click **Close** to keep exploring.
+* 📱 Add it to your Home Screen to play full screen. It adapts as you fold or unfold a foldable phone, and runs at the screen's full refresh rate (up to 120 Hz).
 * 🎉 Have fun while learning what I do as a Network Engineer and Developer!
 
 ---

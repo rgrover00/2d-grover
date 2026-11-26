@@ -15,8 +15,20 @@ export const PLAYER = {
 export const CAMERA = {
   fov: 45,
   offset: [0, 8.5, 8], // from the player, in tiles
-  portraitScale: 1.5, // pull back on tall screens
+  fitAspect: 1.15, // screens narrower than this pull back to show the same width ...
+  maxZoom: 1.6, // ... up to this much further away (tall phone screens)
   damping: 8, // higher = tighter follow
+  zoomDamping: 5, // how quickly the framing settles after a fold, unfold or rotate
+  fog: [6, 22], // fog starts / ends this far beyond the followed point
+};
+
+// Adaptive resolution: render as sharp as the device can hold at its refresh rate.
+export const QUALITY = {
+  maxPixelRatio: 3, // iPhone-class OLED panels are 3x
+  minPixelRatio: 1,
+  step: 0.25,
+  sampleSeconds: 1, // judge performance over this window
+  slowFactor: 1.3, // frames this much longer than the refresh interval are "slow"
 };
 
 // How many floors to keep built above and below the player.
