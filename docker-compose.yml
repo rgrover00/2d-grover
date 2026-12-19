@@ -1,0 +1,20 @@
+# Grover's 3D Tech Adventure, served on this machine for the reverse proxy.
+#   docker compose up -d --build     (run again after pulling new code)
+services:
+  grover-3d:
+    build:
+      context: .
+      args:
+        VITE_GA_MEASUREMENT_ID: ${VITE_GA_MEASUREMENT_ID:-}
+    image: grover-3d:local
+    container_name: grover-3d
+    restart: unless-stopped
+    ports:
+      - "8125:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true

@@ -12,6 +12,7 @@ import {
   COLORS,
 } from "../../config.js";
 import { alphaReader } from "../textures.js";
+import { buildProps } from "./buildProps.js";
 import { stairProfile } from "./height.js";
 
 const SLAB_DEPTH = 0.6;
@@ -54,10 +55,10 @@ function artQuad(width, height, [x0, z0, x1, z1], mapW, mapH) {
 
 /**
  * Turn one floor (pixel-art PNG + Tiled JSON) into reusable 3D data:
- * two merged geometries (textured art + vertex-coloured solids), the
+ * merged geometries (flat art, vertex-coloured solids, 3D furniture), the
  * collision boxes and the interactable objects, all in floor-local tiles.
  */
-export function buildFloor({ name, texture, mapData }) {
+export function buildFloor({ name, texture, mapData, atlas }) {
   const W = mapData.width;
   const D = mapData.height;
   const alpha = alphaReader(texture.image);
@@ -79,7 +80,11 @@ export function buildFloor({ name, texture, mapData }) {
       x1: (b.x + b.width) / TILE_PX,
       z1: (b.y + b.height) / TILE_PX,
       name: b.name || null,
-    }));
+      lift: (b.lift ?? 0) / TILE_PX, // how tall the furniture is, for its marker
+    }))
+    // Things hanging on the back wall sit inside it; let them reach just in
+    // front of the wall so the player can walk up and touch them.
+    .map((b) => (b.name && b.z1 < LEVEL.top + 1.15 ? { ...b, z1: LEVEL.top + 1.15 } : b));
 
   const tiledBoxes = [...colliders]; // before generated walls are added
   const art = [];
@@ -132,7 +137,7 @@ export function buildFloor({ name, texture, mapData }) {
   // 4. Walls between the rooms and the stairwell: the thin boundaries,
   //    clipped to the flat rows (on the stairs they become rails).
   for (const b of tiledBoxes) {
-    if (b.name || (b.x1 - b.x0 >= 0.5 && b.z1 - b.z0 >= 0.5)) continue;
+    if (b.name || b.lift || (b.x1 - b.x0 >= 0.5 && b.z1 - b.z0 >= 0.5)) continue; // furniture is not a wall
     const z0 = Math.max(b.z0, LEVEL.top);
     const z1 = Math.min(b.z1, LEVEL.bottom);
     if (z1 > z0) solids.push(block(b.x0, 0, z0, b.x1, WALL_HEIGHT, z1, COLORS.wall));
@@ -168,7 +173,7 @@ export function buildFloor({ name, texture, mapData }) {
     .map((b) => ({
       ...b,
       markerX: (b.x0 + b.x1) / 2,
-      markerY: b.z0 < LEVEL.top + 1 ? WALL_HEIGHT + 0.35 : 1.0,
+      markerY: b.lift ? b.lift + 0.45 : b.z0 < LEVEL.top + 1 ? WALL_HEIGHT + 0.35 : 1.0,
       markerZ: (b.z0 + b.z1) / 2,
     }));
 
@@ -187,6 +192,9 @@ export function buildFloor({ name, texture, mapData }) {
     spawn: spawn ? { x: spawn.x / TILE_PX, z: (spawn.y + 3) / TILE_PX } : null,
     artGeometry,
     solidGeometry,
+    // furniture standing on the floor (see buildProps.js)
+    propGeometry: mapData.props?.length ? buildProps(mapData.props, atlas) : null,
+    propMaterial: atlas.material,
     artMaterial: new THREE.MeshBasicMaterial({
       map: texture,
       alphaTest: 0.5,

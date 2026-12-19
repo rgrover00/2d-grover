@@ -15,6 +15,9 @@ export class TapMarker {
       transparent: true,
       opacity: 0,
       depthWrite: false,
+      polygonOffset: true, // lies on the floor art: always draw on top of it
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -8,
     });
     this.object = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 32).rotateX(-Math.PI / 2), this.#material);
     this.object.renderOrder = 1;

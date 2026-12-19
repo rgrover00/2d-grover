@@ -1,0 +1,345 @@
+{
+ "type": "map",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "width": 27,
+ "height": 13,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "id": 1,
+   "name": "art",
+   "type": "imagelayer",
+   "image": "workshop.png",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 2,
+   "name": "boundaries",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 1,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 176,
+     "y": 0,
+     "width": 4,
+     "height": 96
+    },
+    {
+     "id": 2,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 176,
+     "y": 128,
+     "width": 4,
+     "height": 80
+    },
+    {
+     "id": 3,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 220,
+     "y": 0,
+     "width": 4,
+     "height": 112
+    },
+    {
+     "id": 4,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 220,
+     "y": 144,
+     "width": 4,
+     "height": 64
+    },
+    {
+     "id": 5,
+     "name": "toolboard",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 24,
+     "y": 66,
+     "width": 30,
+     "height": 17
+    },
+    {
+     "id": 6,
+     "name": "idea-board",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 62,
+     "y": 66,
+     "width": 30,
+     "height": 17
+    },
+    {
+     "id": 7,
+     "name": "workbench",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 101,
+     "y": 80,
+     "width": 46,
+     "height": 16,
+     "lift": 6
+    },
+    {
+     "id": 8,
+     "name": "printer",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 155,
+     "y": 80,
+     "width": 16,
+     "height": 5,
+     "lift": 22
+    },
+    {
+     "id": 9,
+     "name": "parts-bin",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 21,
+     "y": 131,
+     "width": 16,
+     "height": 5,
+     "lift": 9
+    },
+    {
+     "id": 10,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 41,
+     "y": 135,
+     "width": 12,
+     "height": 5,
+     "lift": 9
+    },
+    {
+     "id": 11,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 161,
+     "y": 137,
+     "width": 11,
+     "height": 5,
+     "lift": 28
+    },
+    {
+     "id": 12,
+     "name": "this-game",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 229,
+     "y": 80,
+     "width": 40,
+     "height": 16,
+     "lift": 22
+    },
+    {
+     "id": 13,
+     "name": "project-shelf",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 289,
+     "y": 80,
+     "width": 29,
+     "height": 5,
+     "lift": 28
+    },
+    {
+     "id": 14,
+     "name": "blueprints",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 247,
+     "y": 121,
+     "width": 46,
+     "height": 35,
+     "lift": 7
+    },
+    {
+     "id": 15,
+     "name": "arcade",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 327,
+     "y": 139,
+     "width": 14,
+     "height": 5,
+     "lift": 25
+    },
+    {
+     "id": 16,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 347,
+     "y": 139,
+     "width": 14,
+     "height": 5,
+     "lift": 25
+    },
+    {
+     "id": 17,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 367,
+     "y": 159,
+     "width": 12,
+     "height": 5,
+     "lift": 9
+    },
+    {
+     "id": 18,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 303,
+     "y": 171,
+     "width": 11,
+     "height": 5,
+     "lift": 28
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 3,
+   "name": "spawnpoints",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 19,
+     "name": "player",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 192,
+     "y": 128,
+     "width": 0,
+     "height": 0
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "props": [
+  {
+   "sprite": "workbench",
+   "x": 100,
+   "front": 96
+  },
+  {
+   "sprite": "printer",
+   "x": 154,
+   "front": 85
+  },
+  {
+   "sprite": "crate_wide",
+   "x": 20,
+   "front": 136
+  },
+  {
+   "sprite": "crate",
+   "x": 40,
+   "front": 140
+  },
+  {
+   "sprite": "plant",
+   "x": 160,
+   "front": 142
+  },
+  {
+   "sprite": "desk",
+   "x": 228,
+   "front": 96
+  },
+  {
+   "sprite": "desk_monitors",
+   "x": 228,
+   "front": 85,
+   "raise": 7
+  },
+  {
+   "sprite": "desk_tower",
+   "x": 232,
+   "front": 91,
+   "raise": 7
+  },
+  {
+   "sprite": "desk_photo",
+   "x": 260,
+   "front": 91,
+   "raise": 7
+  },
+  {
+   "sprite": "shelf",
+   "x": 288,
+   "front": 85
+  },
+  {
+   "sprite": "bigtable",
+   "x": 246,
+   "front": 156
+  },
+  {
+   "sprite": "arcade_a",
+   "x": 326,
+   "front": 144
+  },
+  {
+   "sprite": "arcade_b",
+   "x": 346,
+   "front": 144
+  },
+  {
+   "sprite": "crate",
+   "x": 366,
+   "front": 164
+  },
+  {
+   "sprite": "plant",
+   "x": 302,
+   "front": 176
+  }
+ ]
+}

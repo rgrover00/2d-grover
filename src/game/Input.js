@@ -22,18 +22,25 @@ const STUCK_FRAMES = 12; // frames without progress before a walk is given up (b
  * one movement per frame. Everything is reused, so reading it allocates nothing.
  *
  * Pointer: press and hold to steer towards the finger; a quick tap sets a
- * destination the player walks to on their own.
+ * destination the player walks to on their own, around walls and furniture.
+ * Tapping an object walks up to it and touches it.
  */
 export class Input {
   /** Ignore all input while false (e.g. while a dialogue is open). */
   enabled = true;
-  /** Where a tap sent the player, or null. */
+  /** Where a tap is sending the player (the spot they will stand on), or null. */
   destination = null;
 
   #keys = new Set();
   #scroll = 0; // tiles still to walk from the wheel; negative = up (north)
   #pointer = null; // { x, y, startX, startY, startTime, id } while pressed
   #dest = new THREE.Vector3();
+  #tap = null; // a tap waiting to be turned into a route on the next frame
+  #tapPoint = new THREE.Vector3();
+  #tapOnObject = false; // the tap hit furniture or a wall, not the floor
+  #hitObject = false;
+  #route = []; // waypoints still to walk
+  #touch = null; // the tapped object's position: after the route, walk into it
   #lastDist = Infinity;
   #stuck = 0;
   #raycaster = new THREE.Raycaster();
@@ -44,20 +51,24 @@ export class Input {
   #abort = new AbortController();
   #canvas;
   #camera;
-  #walkables;
+  #targets;
+  #findPath;
   #groundY = 0;
   #onTap;
 
   /**
    * @param {HTMLCanvasElement} canvas
    * @param {THREE.Camera} camera
-   * @param {() => THREE.Object3D[]} walkables meshes a tap can land on
-   * @param {{ onTap?: () => void }} [options] called inside the tap's event handler (for haptics)
+   * @param {() => THREE.Object3D[]} targets meshes a tap or press can land on
+   * @param {object} [options]
+   * @param {() => void} [options.onTap] called inside the tap's event handler (for haptics)
+   * @param {(from, to) => {x: number, z: number}[] | null} [options.findPath] route around obstacles
    */
-  constructor(canvas, camera, walkables, { onTap } = {}) {
+  constructor(canvas, camera, targets, { onTap, findPath } = {}) {
     this.#canvas = canvas;
     this.#camera = camera;
-    this.#walkables = walkables;
+    this.#targets = targets;
+    this.#findPath = findPath;
     this.#onTap = onTap;
     const signal = this.#abort.signal;
 
@@ -65,7 +76,7 @@ export class Input {
       const dir = KEYMAP[e.code];
       if (!dir || !this.enabled) return;
       this.#keys.add(dir);
-      this.destination = null;
+      this.#cancelWalk();
       if (e.code.startsWith("Arrow")) e.preventDefault();
     }, { signal });
     window.addEventListener("keyup", (e) => this.#keys.delete(KEYMAP[e.code]), { signal });
@@ -74,14 +85,14 @@ export class Input {
     canvas.addEventListener("wheel", (e) => {
       e.preventDefault();
       if (!this.enabled) return;
-      this.destination = null;
+      this.#cancelWalk();
       this.#scroll = THREE.MathUtils.clamp(this.#scroll + e.deltaY * WHEEL_TILES_PER_PIXEL, -MAX_SCROLL, MAX_SCROLL);
     }, { passive: false, signal });
 
     canvas.addEventListener("pointerdown", (e) => {
       if (e.button !== 0 || !this.enabled || this.#pointer) return;
       this.#pointer = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, startTime: e.timeStamp, id: e.pointerId };
-      this.destination = null;
+      this.#cancelWalk();
       canvas.setPointerCapture(e.pointerId);
     }, { signal });
     canvas.addEventListener("pointermove", (e) => {
@@ -106,7 +117,14 @@ export class Input {
     this.#keys.clear();
     this.#scroll = 0;
     this.#pointer = null;
+    this.#cancelWalk();
+  }
+
+  #cancelWalk() {
     this.destination = null;
+    this.#tap = null;
+    this.#route.length = 0;
+    this.#touch = null;
   }
 
   dispose() {
@@ -142,16 +160,26 @@ export class Input {
     }
     if (this.#keys.size > 1) return m;
 
-    // 3. Tap: walk to the destination; give up if a wall is in the way.
+    // 3. Tap: follow the route, then step into the tapped object if there was one.
+    if (this.#tap) this.#planRoute(from);
     if (this.destination) {
-      const dist = Math.hypot(this.#dest.x - from.x, this.#dest.z - from.z);
+      const target = this.#route[0] ?? this.#touch;
+      if (!target) {
+        this.#cancelWalk();
+        return m;
+      }
+      const dist = Math.hypot(target.x - from.x, target.z - from.z);
       this.#stuck = this.#lastDist - dist < distance * 0.25 ? this.#stuck + 1 : 0;
       this.#lastDist = dist;
       if (dist < ARRIVE_DISTANCE || this.#stuck > STUCK_FRAMES) {
-        this.destination = null;
+        this.#lastDist = Infinity;
+        this.#stuck = 0;
+        if (this.#route.length) this.#route.shift();
+        else this.#touch = null; // reached (or bumped into) the object
+        if (!this.#route.length && !this.#touch) this.#cancelWalk();
         return m;
       }
-      return this.#towards(this.#dest, distance, from);
+      return this.#towards(target, distance, from);
     }
 
     // 4. Wheel / trackpad: walk the queued distance up or down.
@@ -187,18 +215,34 @@ export class Input {
   #setDestination(clientX, clientY) {
     const target = this.#pointerTarget(clientX, clientY);
     if (!target) return;
-    this.#dest.copy(target);
+    this.#cancelWalk();
+    this.#tap = this.#tapPoint.copy(target); // routed on the next frame, when the player's position is known
+    this.#tapOnObject = this.#hitObject;
+    this.#onTap?.();
+  }
+
+  #planRoute(from) {
+    const tap = this.#tap;
+    this.#tap = null;
+    const route = this.#findPath?.(from, tap);
+    this.#route = route?.length ? route : [{ x: tap.x, z: tap.z }]; // no route: just try walking there
+    const end = this.#route.at(-1);
+    // The route stops at the nearest free spot. If the tap was on an object
+    // (not the floor), finish by walking into it, which touches it.
+    this.#touch = this.#tapOnObject ? { x: tap.x, z: tap.z } : null;
+    this.#dest.set(end.x, 0, end.z);
     this.destination = this.#dest;
     this.#lastDist = Infinity;
     this.#stuck = 0;
-    this.#onTap?.();
   }
 
   #pointerTarget(clientX, clientY) {
     const rect = this.#canvas.getBoundingClientRect();
     this.#ndc.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.#raycaster.setFromCamera(this.#ndc, this.#camera);
-    const hit = this.#raycaster.intersectObjects(this.#walkables(), false)[0];
+    const hit = this.#raycaster.intersectObjects(this.#targets(), false)[0];
+    // floor and stair treads face up; furniture, walls and wall art do not, or are not ground
+    this.#hitObject = Boolean(hit) && !(hit.object.userData.ground && hit.face.normal.y > 0.5);
     if (hit) return this.#point.copy(hit.point);
     this.#plane.constant = -this.#groundY; // off the floor: aim at the player's height
     return this.#raycaster.ray.intersectPlane(this.#plane, this.#point);

@@ -1,0 +1,338 @@
+{
+ "type": "map",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "width": 27,
+ "height": 13,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "id": 1,
+   "name": "art",
+   "type": "imagelayer",
+   "image": "library.png",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 2,
+   "name": "boundaries",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 1,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 176,
+     "y": 0,
+     "width": 4,
+     "height": 128
+    },
+    {
+     "id": 2,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 176,
+     "y": 160,
+     "width": 4,
+     "height": 48
+    },
+    {
+     "id": 3,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 220,
+     "y": 0,
+     "width": 4,
+     "height": 96
+    },
+    {
+     "id": 4,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 220,
+     "y": 128,
+     "width": 4,
+     "height": 80
+    },
+    {
+     "id": 5,
+     "name": "cert-wall",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 113,
+     "y": 67,
+     "width": 14,
+     "height": 16
+    },
+    {
+     "id": 6,
+     "name": "cert-book",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 121,
+     "y": 125,
+     "width": 14,
+     "height": 5,
+     "lift": 22
+    },
+    {
+     "id": 7,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 83,
+     "y": 80,
+     "width": 11,
+     "height": 5,
+     "lift": 28
+    },
+    {
+     "id": 8,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 162,
+     "y": 169,
+     "width": 11,
+     "height": 5,
+     "lift": 28
+    },
+    {
+     "id": 9,
+     "name": "globe",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 85,
+     "y": 165,
+     "width": 12,
+     "height": 5,
+     "lift": 20
+    },
+    {
+     "id": 10,
+     "name": "books-network",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 229,
+     "y": 80,
+     "width": 29,
+     "height": 5,
+     "lift": 28
+    },
+    {
+     "id": 11,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 263,
+     "y": 80,
+     "width": 29,
+     "height": 5,
+     "lift": 28
+    },
+    {
+     "id": 12,
+     "name": "books-code",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 321,
+     "y": 80,
+     "width": 29,
+     "height": 5,
+     "lift": 28
+    },
+    {
+     "id": 13,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 355,
+     "y": 80,
+     "width": 29,
+     "height": 5,
+     "lift": 28
+    },
+    {
+     "id": 14,
+     "name": "books-fun",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 301,
+     "y": 127,
+     "width": 22,
+     "height": 5,
+     "lift": 23
+    },
+    {
+     "id": 15,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 329,
+     "y": 127,
+     "width": 22,
+     "height": 5,
+     "lift": 23
+    },
+    {
+     "id": 16,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 357,
+     "y": 127,
+     "width": 22,
+     "height": 5,
+     "lift": 23
+    },
+    {
+     "id": 17,
+     "name": "reading-desk",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 245,
+     "y": 122,
+     "width": 28,
+     "height": 12,
+     "lift": 6
+    },
+    {
+     "id": 18,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 385,
+     "y": 153,
+     "width": 11,
+     "height": 5,
+     "lift": 28
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 3,
+   "name": "spawnpoints",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 19,
+     "name": "player",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 192,
+     "y": 128,
+     "width": 0,
+     "height": 0
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ],
+ "props": [
+  {
+   "sprite": "lectern",
+   "x": 120,
+   "front": 130
+  },
+  {
+   "sprite": "plant",
+   "x": 82,
+   "front": 85
+  },
+  {
+   "sprite": "plant",
+   "x": 161,
+   "front": 174
+  },
+  {
+   "sprite": "globe",
+   "x": 84,
+   "front": 170
+  },
+  {
+   "sprite": "shelf",
+   "x": 228,
+   "front": 85
+  },
+  {
+   "sprite": "shelf",
+   "x": 262,
+   "front": 85
+  },
+  {
+   "sprite": "shelf",
+   "x": 320,
+   "front": 85
+  },
+  {
+   "sprite": "shelf",
+   "x": 354,
+   "front": 85
+  },
+  {
+   "sprite": "stack0",
+   "x": 300,
+   "front": 132
+  },
+  {
+   "sprite": "stack1",
+   "x": 328,
+   "front": 132
+  },
+  {
+   "sprite": "stack2",
+   "x": 356,
+   "front": 132
+  },
+  {
+   "sprite": "reading_desk",
+   "x": 244,
+   "front": 134
+  },
+  {
+   "sprite": "chair",
+   "x": 252,
+   "front": 152
+  },
+  {
+   "sprite": "plant",
+   "x": 384,
+   "front": 158
+  }
+ ]
+}
