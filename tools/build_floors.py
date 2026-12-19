@@ -387,6 +387,56 @@ HOME_BOXES = {  # where each piece sits in the original map
 }
 CUT = {k: cut(v) for k, v in HOME_BOXES.items()}
 
+def desk_parts():
+    """Split the original desk into a clean table and the things standing on it.
+
+    In the flat art the monitors, PC tower and photo overlap the table top, so
+    folding the whole sprite would lay them flat. Each becomes its own upright
+    cut-out instead; the keyboard and mouse stay painted on the top.
+    """
+    x0, y0 = HOME_BOXES["desk"][:2]
+    art = SOURCE.crop((x0, y0, x0 + 42, y0 + 34))  # rows 0-33; row 34 is floor
+    top = [art.getpixel((15, y)) for y in range(34)]  # a column of bare table top
+
+    def is_top(x, y):  # bare table surface (or wall above it), not an object
+        r, g, b = art.getpixel((x, y))[:3]
+        if y < 10:
+            return max(abs(r - 139), abs(g - 141), abs(b - 151)) <= 6  # wall
+        return max(abs(a - c) for a, c in zip((r, g, b), top[y][:3])) <= 10
+
+    def lift(xa, ya, xb, yb):
+        part = art.crop((xa, ya, xb, yb))
+        for y in range(ya, yb):
+            for x in range(xa, xb):
+                if is_top(x, y):
+                    part.putpixel((x - xa, y - ya), (0, 0, 0, 0))
+        return part
+
+    # the table: back edge, a clean top with keyboard and mouse, front edge, legs
+    table = Image.new("RGBA", (42, 23), (0, 0, 0, 0))
+    table.paste(OUTLINE + (255,), (0, 0, 42, 1))
+    for y in range(12, 27):
+        table.paste(OUTLINE + (255,), (0, y - 11, 42, y - 10))
+        table.paste(top[y], (1, y - 11, 41, y - 10))
+    table.paste(art.crop((16, 21, 32, 25)), (16, 10))  # keyboard and mouse
+    table.paste(art.crop((28, 20, 32, 21)), (28, 9))
+    table.paste(art.crop((0, 27, 42, 34)), (0, 16))  # front edge and legs
+    for y in range(19, 23):  # between the legs is open
+        for x in range(42):
+            r, g, b, _ = table.getpixel((x, y))
+            if abs(r - g) <= 3 and b <= r + 1 and 70 <= r <= 135:
+                table.putpixel((x, y), (0, 0, 0, 0))
+
+    monitors = lift(0, 2, 32, 17)
+    monitors.paste((0, 0, 0, 0), (0, 13, 16, 15))  # the tower's top is not part of the left stand
+    return {
+        "desk": (table, [["c", 4], ["f", 3], ["t", 16]]),
+        "desk_monitors": (monitors, [["c", 15]]),
+        "desk_tower": (lift(4, 15, 15, 25), [["c", 10]]),
+        "desk_photo": (lift(32, 10, 41, 25), [["c", 15]]),
+    }
+
+
 # name -> (image, profile). Profiles are read from the bottom row of the image upwards.
 SPRITES = {
     "fridge": (CUT["fridge"], cabinet(CUT["fridge"], 3)),
@@ -397,7 +447,7 @@ SPRITES = {
     "sofa_rose": (tint(SOFA, (1.5, 0.85, 1.0)), SOFA_PROFILE),
     "tv": (CUT["tv"], [["c", 4], ["t", 8], ["c", 9]]),  # legs, glass top, screen
     "suitcase": (CUT["suitcase"], stand(CUT["suitcase"])),
-    "desk": (CUT["desk"], [["c", 4], ["f", 3], ["t", 18], ["c", 10]]),  # monitors stand at the back
+    **desk_parts(),
     "shelf": (CUT["shelf"], cabinet(CUT["shelf"], 4)),
     "bigtable": (CUT["bigtable"], [["c", 4], ["f", 3], ["t", 35]]),
     "plant": (CUT["plant"], stand(CUT["plant"])),
@@ -515,21 +565,37 @@ class Floor:
             self.boxes.append((name, x, y, im.width, WALL_FRONT + 3 - y, 0))
         return self
 
-    def put(self, sprite, x, y=None, name="", solid=True):
+    def put(self, sprite, x, y=None, name="", solid=True, on=0):
         """Stand a piece of furniture with its sprite's top-left at (x, y) px.
 
         Leave y out to push it back against the wall. `name` makes it
-        interactive; a list of names splits it left to right.
+        interactive; a list of names splits it left to right. `on` raises it
+        by that many px, to stand it on top of a table.
         """
         im, profile = SPRITES[sprite]
         foot = max(depth_of(profile), MIN_FOOT)
         front = WALL_FRONT + foot if y is None else y + im.height
-        self.props.append({"sprite": sprite, "x": x, "front": front})
+        prop = {"sprite": sprite, "x": x, "front": front}
+        if on:
+            prop["raise"] = on
+        self.props.append(prop)
         if solid or name:
             names = name if isinstance(name, list) else [name]
             part = (im.width - 2) / len(names)
             for i, n in enumerate(names):
                 self.boxes.append((n, round(x + 1 + i * part), front - foot, round(part), foot, rise_of(profile)))
+        return self
+
+    def desk(self, x, name=""):
+        """The computer desk against the wall, with monitors, PC and photo standing on it."""
+        top = rise_of(SPRITES["desk"][1])  # height of the table top, px
+        count = len(self.boxes)
+        self.put("desk", x, name=name)
+        tallest = top + SPRITES["desk_monitors"][0].height  # markers float above the monitors
+        self.boxes[count:] = [box[:5] + (tallest,) for box in self.boxes[count:]]
+        for sprite, dx, back in (("desk_monitors", 0, 5), ("desk_tower", 4, 11), ("desk_photo", 32, 11)):
+            y = WALL_FRONT + back - SPRITES[sprite][0].height
+            self.put(sprite, x + dx, y, solid=False, on=top)
         return self
 
     def save(self):
@@ -587,7 +653,7 @@ def home():
     f.put("sofa", 96, 96, name="sofa-table")
     f.put("tv", 96, 139, name="tv")
     f.put("suitcase", 160, 137)
-    f.put("desk", 224, name=["resume", "projects"])
+    f.desk(224, name=["resume", "projects"])
     f.put("shelf", 272, name="library")
     f.put("bigtable", 258, 120, name="bed")
     f.put("plant", 225, 148)
@@ -666,7 +732,7 @@ def workshop():
     f.put("crate", 40, 126)
     f.put("plant", 160, 114)
     # studio
-    f.put("desk", 228, name="this-game")
+    f.desk(228, name="this-game")
     f.hang("poster_a", 274, 66)
     f.put("shelf", 288, name="project-shelf")
     f.rug(240, 118, 72, 40, (96, 132, 124))

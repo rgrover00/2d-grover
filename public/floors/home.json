@@ -246,8 +246,8 @@
      "x": 225,
      "y": 80,
      "width": 20,
-     "height": 18,
-     "lift": 17
+     "height": 16,
+     "lift": 22
     },
     {
      "id": 21,
@@ -258,8 +258,8 @@
      "x": 245,
      "y": 80,
      "width": 20,
-     "height": 18,
-     "lift": 17
+     "height": 16,
+     "lift": 22
     },
     {
      "id": 22,
@@ -372,7 +372,25 @@
   {
    "sprite": "desk",
    "x": 224,
-   "front": 98
+   "front": 96
+  },
+  {
+   "sprite": "desk_monitors",
+   "x": 224,
+   "front": 85,
+   "raise": 7
+  },
+  {
+   "sprite": "desk_tower",
+   "x": 228,
+   "front": 91,
+   "raise": 7
+  },
+  {
+   "sprite": "desk_photo",
+   "x": 256,
+   "front": 91,
+   "raise": 7
   },
   {
    "sprite": "shelf",

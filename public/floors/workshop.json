@@ -158,8 +158,8 @@
      "x": 229,
      "y": 80,
      "width": 40,
-     "height": 18,
-     "lift": 17
+     "height": 16,
+     "lift": 22
     },
     {
      "id": 13,
@@ -291,7 +291,25 @@
   {
    "sprite": "desk",
    "x": 228,
-   "front": 98
+   "front": 96
+  },
+  {
+   "sprite": "desk_monitors",
+   "x": 228,
+   "front": 85,
+   "raise": 7
+  },
+  {
+   "sprite": "desk_tower",
+   "x": 232,
+   "front": 91,
+   "raise": 7
+  },
+  {
+   "sprite": "desk_photo",
+   "x": 260,
+   "front": 91,
+   "raise": 7
   },
   {
    "sprite": "shelf",

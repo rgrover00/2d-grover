@@ -15,7 +15,8 @@ const UV_INSET = 0.02; // px, keeps neighbouring atlas pixels from bleeding in
  * the sprite along those rows gives a stepped 3D shape: a table is legs, edge
  * and top; a sofa is seat front, seat, backrest and back top.
  *
- * @param {{sprite: string, x: number, front: number}[]} props px: left edge and base front
+ * @param {{sprite: string, x: number, front: number, raise?: number}[]} props px: left edge, base
+ *   front, and how far off the floor it stands (things on a table)
  * @param {{width: number, height: number, sprites: Record<string, object>}} atlas
  */
 export function buildProps(props, atlas) {
@@ -34,7 +35,7 @@ export function buildProps(props, atlas) {
     indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
   };
 
-  for (const { sprite, x, front } of props) {
+  for (const { sprite, x, front, raise = 0 } of props) {
     const s = atlas.sprites[sprite];
     if (!s) throw new Error(`Unknown furniture sprite "${sprite}"`);
 
@@ -45,7 +46,7 @@ export function buildProps(props, atlas) {
     const swatch = Array(4).fill(s.side);
 
     let z = front / TILE_PX; // current depth, moves back over each top
-    let y = 0; // current height, rises over each upright
+    let y = raise / TILE_PX; // current height, rises over each upright
     let row = s.h; // sprite row cursor, from the bottom up
     const solids = []; // solid uprights, for the side walls
 
