@@ -1,0 +1,355 @@
+@font-face {
+  font-family: rubik;
+  src: url("/rubik.ttf") format("truetype");
+  font-display: swap;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: #1d1d1d;
+  --text: #f2f2f5;
+  --text-dim: rgb(242 242 245 / 0.62);
+  --accent: #ffcc00;
+  --accent-ink: #1a1400;
+  --glass: rgb(24 24 30 / 0.72);
+  --glass-edge: rgb(255 255 255 / 0.1);
+  --shadow: 0 10px 30px rgb(0 0 0 / 0.35);
+  --radius: 18px;
+  --gap: 12px;
+  --tap: 44px; /* minimum touch target */
+
+  /* Keep the UI clear of the Dynamic Island, rounded corners and home indicator. */
+  --safe-top: max(var(--gap), env(safe-area-inset-top));
+  --safe-right: max(var(--gap), env(safe-area-inset-right));
+  --safe-bottom: max(var(--gap), env(safe-area-inset-bottom));
+  --safe-left: max(var(--gap), env(safe-area-inset-left));
+
+  /* iOS-style spring, with a plain curve where linear() is unsupported */
+  --spring: cubic-bezier(0.2, 0.9, 0.25, 1.05);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    --spring: linear(0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017 19.4%, 1.067, 1.099 24.3%, 1.108 26%, 1.1, 1.077 30.5%, 1.004 38.3%, 0.984 42.6%, 0.983 46.1%, 1.002 59.7%, 1);
+  }
+}
+
+/* Wide-gamut OLED: a more vivid gold where the screen can show it. */
+@supports (color: color(display-p3 1 1 1)) {
+  @media (color-gamut: p3) {
+    :root {
+      --accent: color(display-p3 1 0.79 0.05);
+    }
+  }
+}
+
+html,
+body {
+  height: 100%;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  height: 100dvh; /* the real visible height on phones, whatever the toolbars do */
+  font-family: rubik, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  overflow: hidden;
+  overscroll-behavior: none; /* no rubber-banding or pull-to-refresh mid-game */
+  background: var(--bg);
+  color: var(--text);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation; /* no double-tap-to-zoom delay */
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  isolation: isolate;
+}
+
+#game {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none; /* taps walk the player instead of scrolling the page */
+}
+
+/* Frosted glass surfaces */
+.glass {
+  background: var(--glass);
+  border: 1px solid var(--glass-edge);
+  box-shadow: var(--shadow);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+}
+
+/* Welcome note */
+.note {
+  position: absolute;
+  top: var(--safe-top);
+  left: var(--safe-left);
+  max-width: min(34rem, calc(100% - var(--safe-left) - var(--safe-right) - var(--tap) - var(--gap)));
+  box-sizing: border-box;
+  padding: 0.7rem 1rem;
+  border-radius: var(--radius);
+  line-height: 1.5;
+  font-size: clamp(0.95rem, 0.85rem + 0.5vw, 1.1rem);
+  z-index: 10;
+  pointer-events: none;
+  transform-origin: top right;
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 420ms var(--spring),
+    visibility 0s;
+}
+
+.note[data-state="collapsed"] {
+  opacity: 0;
+  transform: translate(8px, -6px) scale(0.92);
+  visibility: hidden;
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 260ms var(--ease-out),
+    visibility 0s 260ms;
+}
+
+.note ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.note li {
+  display: flex;
+  align-items: flex-start;
+  margin: 0.2rem 0;
+  opacity: 0;
+  transform: translateY(4px);
+}
+
+.note li.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.note li::before {
+  content: "▶";
+  flex: 0 0 auto;
+  margin: 0.15rem 0.5rem 0 0;
+  font-size: 0.8em;
+  line-height: 1.2;
+  color: var(--accent);
+}
+
+@keyframes revealLine {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.icon-button {
+  position: absolute;
+  top: var(--safe-top);
+  right: var(--safe-right);
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border-radius: 50%;
+  font-size: 1.15rem;
+  cursor: pointer;
+  z-index: 11;
+  transition: transform 300ms var(--spring), background-color 200ms;
+}
+
+.icon-button:active {
+  transform: scale(0.9);
+}
+
+.icon-button[aria-expanded="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+/* Dialogue: a bottom sheet over a light scrim. Tap anywhere to continue, drag the sheet down to close. */
+#textbox-container {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  align-content: end;
+  justify-items: center;
+  padding: var(--safe-top) var(--safe-right) var(--safe-bottom) var(--safe-left);
+  background: linear-gradient(to top, rgb(0 0 0 / 0.5), rgb(0 0 0 / 0) 65%);
+  opacity: 0;
+  z-index: 20;
+  touch-action: none;
+  transition: opacity 240ms var(--ease-out);
+}
+
+#textbox-container[data-state="open"] {
+  opacity: 1;
+}
+
+#textbox {
+  position: relative;
+  box-sizing: border-box;
+  width: min(100%, 40rem);
+  display: flex;
+  flex-direction: column;
+  padding: 1.4rem 1.25rem 1rem;
+  border-radius: calc(var(--radius) + 6px);
+  background: rgb(28 28 34 / 0.84);
+  transform: translateY(calc(100% + var(--safe-bottom) + 24px));
+  transition: transform 300ms var(--ease-out);
+  will-change: transform;
+}
+
+#textbox-container[data-state="open"] #textbox {
+  transform: translateY(0);
+  transition: transform 520ms var(--spring);
+}
+
+/* grabber: says "you can drag this" */
+#textbox::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 36px;
+  height: 5px;
+  margin-left: -18px;
+  border-radius: 3px;
+  background: rgb(255 255 255 / 0.25);
+}
+
+.ui-text {
+  margin: 0;
+  min-height: 3lh;
+  font-size: clamp(1rem, 0.92rem + 0.45vw, 1.2rem);
+  line-height: 1.5;
+  color: var(--text);
+  text-wrap: pretty;
+}
+
+.btn-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--gap);
+  margin-top: 0.9rem;
+}
+
+.ui-close-button {
+  min-height: var(--tap);
+  padding: 0 1.25rem;
+  border: none;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 300ms var(--spring);
+}
+
+.ui-close-button:active {
+  transform: scale(0.94);
+}
+
+.ui-close-button:focus-visible,
+.icon-button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+#continue-hint {
+  font-size: 0.9rem;
+  color: var(--text-dim);
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+
+#continue-hint.is-visible {
+  opacity: 1;
+}
+
+/* HUD */
+#floor-indicator {
+  position: absolute;
+  right: var(--safe-right);
+  bottom: var(--safe-bottom);
+  padding: 0.45rem 0.9rem;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  z-index: 4;
+  pointer-events: none;
+  transition: opacity 200ms var(--ease-out);
+}
+
+#app:has(#textbox-container[data-state="open"]) #floor-indicator {
+  opacity: 0;
+}
+
+#error {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 2rem;
+  color: var(--text);
+  font-size: 1.1rem;
+  text-align: center;
+  z-index: 30;
+}
+
+/*
+ * Foldables held half-open like a tiny laptop (where the browser reports the
+ * hinge): keep the game on the top half and the dialogue on the bottom half.
+ */
+@media (vertical-viewport-segments: 2) {
+  #textbox-container {
+    top: env(viewport-segment-top 0 1);
+    align-content: start;
+  }
+}
+
+@media (device-posture: folded) and (orientation: landscape) {
+  #textbox-container {
+    top: 50%;
+    align-content: start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .note li {
+    opacity: 1;
+    transform: none;
+    animation: none !important;
+  }
+
+  .note,
+  .note[data-state="collapsed"],
+  .icon-button,
+  #textbox,
+  #textbox-container,
+  #textbox-container[data-state="open"] #textbox,
+  .ui-close-button {
+    transition: none;
+  }
+}

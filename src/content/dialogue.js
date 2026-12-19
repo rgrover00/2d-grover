@@ -1,5 +1,6 @@
-export const scaleFactor = 4;
-export const dialogueData = {
+// What each named object in a floor's Tiled `boundaries` layer says.
+// Keys must match the object names in the map JSON.
+export const DIALOGUE = {
 
 "pc":  
 "This is my big computer! It’s like my toolbox. I use it to fix the internet and make cool things on the screen. You know how you use crayons to draw pictures? I use my keyboard to draw computer puzzles. Sometimes I even play games when I have extra time!",  
