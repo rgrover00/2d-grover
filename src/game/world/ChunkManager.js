@@ -9,19 +9,22 @@ const SOLID_MATERIAL = new THREE.MeshLambertMaterial({ vertexColors: true });
  * Floor index i can be any integer: content repeats through the floor list,
  * and it sits at y = -i * STOREY_HEIGHT, z = i * depth.
  *
- * Lookups the game needs every frame (colliders, interactables, walkables,
+ * Lookups the game needs every frame (colliders, interactables, tap targets,
  * gem slots) are rebuilt only when the player changes floor.
  */
 export class ChunkManager {
   colliders = [];
   interactables = [];
-  walkables = [];
+  /** Every mesh a tap can land on: floors, walls and furniture. */
+  pickables = [];
+  /** The area the colliders cover (the floors around the player). */
+  bounds = { x0: 0, x1: 0, z0: 0, z1: 0 };
 
   #scene;
   #floors;
   #radius;
   #onChange;
-  #chunks = new Map(); // index -> { group, art }
+  #chunks = new Map(); // index -> group
   #index = null;
   #gems;
   #gemSlots = [];
@@ -69,7 +72,7 @@ export class ChunkManager {
     }
     for (const [i, chunk] of this.#chunks) {
       if (Math.abs(i - index) > this.#radius) {
-        this.#scene.remove(chunk.group); // geometry and materials are shared per floor
+        this.#scene.remove(chunk); // geometry and materials are shared per floor
         this.#chunks.delete(i);
       }
     }
@@ -95,11 +98,15 @@ export class ChunkManager {
     const group = new THREE.Group();
     group.position.set(0, -index * STOREY_HEIGHT, index * this.depth);
     const art = new THREE.Mesh(floor.artGeometry, floor.artMaterial);
-    group.add(art, new THREE.Mesh(floor.solidGeometry, SOLID_MATERIAL));
+    art.userData.ground = true; // floor, stair treads and wall art: see Input
+    group.add(
+      art,
+      new THREE.Mesh(floor.solidGeometry, SOLID_MATERIAL)
+    );
     if (floor.propGeometry) group.add(new THREE.Mesh(floor.propGeometry, floor.propMaterial));
     group.updateMatrixWorld(true); // so raycasts work before the next render
     this.#scene.add(group);
-    this.#chunks.set(index, { group, art });
+    this.#chunks.set(index, group);
   }
 
   #rebuildLookups(index) {
@@ -114,7 +121,8 @@ export class ChunkManager {
       }
     }
 
-    this.walkables = [...this.#chunks.values()].map((c) => c.art);
+    this.bounds = { x0: 0, x1: this.#floors[0].width, z0: (index - 1) * this.depth, z1: (index + 2) * this.depth };
+    this.pickables = [...this.#chunks.values()].flatMap((group) => group.children);
 
     this.#gemSlots = [];
     for (const [i] of this.#chunks) {

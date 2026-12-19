@@ -9,7 +9,10 @@ export const STEPS_PER_TILE = 4; // stair treads per tile of run (finer steps = 
 
 export const PLAYER = {
   speed: 4, // tiles per second
-  halfSize: 0.3125, // 10 px collider, as in the 2D game
+  // Collision box. As wide as the sprite's visible body so arms never poke
+  // into walls, but shallow, because the sprite stands upright and is flat.
+  halfWidth: 0.38,
+  halfDepth: 0.25,
 };
 
 export const CAMERA = {

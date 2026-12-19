@@ -7,6 +7,7 @@ import { floorLabel, setFloorLabel } from "../ui/hud.js";
 import { setIntroOpen } from "../ui/intro.js";
 import { CameraRig } from "./CameraRig.js";
 import { Input } from "./Input.js";
+import { Navigator } from "./Navigator.js";
 import { Player } from "./Player.js";
 import { Quality } from "./Quality.js";
 import { TapMarker } from "./TapMarker.js";
@@ -34,6 +35,7 @@ export class Game {
   #input;
   #heightAt;
   #groundAt;
+  #navigator;
   #heading = "down"; // last vertical direction walked, for the floor label
   #labelY = NaN;
   #labelHeading = null;
@@ -80,7 +82,11 @@ export class Game {
     this.#chunks.update(player.z);
     this.#rig.snap(player.x, this.#heightAt(player.z) + 0.5, player.z);
 
-    this.#input = new Input(this.#canvas, this.#rig.camera, () => this.#chunks.walkables, { onTap: haptic });
+    this.#navigator = new Navigator(player);
+    this.#input = new Input(this.#canvas, this.#rig.camera, () => this.#chunks.pickables, {
+      onTap: haptic,
+      findPath: (from, to) => this.#navigator.findPath(from, to, this.#chunks.colliders, this.#chunks.bounds),
+    });
     this.#timer.connect(document); // pauses cleanly while the tab is hidden
     this.#renderer.setAnimationLoop((timestamp) => this.#tick(timestamp));
 
@@ -114,7 +120,10 @@ export class Game {
     this.#checkInteractions();
 
     const y = this.#heightAt(player.z);
-    player.update(dt, y, this.#groundAt(player.z));
+    // the shadow rests on the highest step it covers, so no step edge cuts it
+    const r = player.shadowRadius;
+    const ground = Math.max(this.#groundAt(player.z - r), this.#groundAt(player.z), this.#groundAt(player.z + r));
+    player.update(dt, y, ground);
     if (y !== this.#labelY || this.#heading !== this.#labelHeading) {
       this.#labelY = y;
       this.#labelHeading = this.#heading;
@@ -123,7 +132,9 @@ export class Game {
     const motion = !this.#reducedMotion.matches;
     const elapsed = this.#timer.getElapsed();
     this.#chunks.animate(elapsed, motion);
-    this.#marker.update(this.#input.destination, elapsed, dt, motion);
+    const destination = this.#input.destination;
+    if (destination) destination.y = this.#heightAt(destination.z);
+    this.#marker.update(destination, elapsed, dt, motion);
     this.#rig.follow(dt, player.x, y + 0.5, player.z, motion);
     const fog = this.#scene.fog;
     fog.near = this.#rig.distance + CAMERA.fog[0];

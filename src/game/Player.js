@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { PLAYER } from "../config.js";
+import { CAMERA, PLAYER } from "../config.js";
 import { pixelArt } from "./textures.js";
 
 // Same spritesheet frames the 2D game used (39 x 31 frames of 16 px).
@@ -15,11 +15,23 @@ const ANIMS = {
   "walk-up": [1014, 1017],
 };
 
-/** The player: the original pixel-art sprite standing upright, with a blob shadow. */
+const SIZE = 1.15; // tiles, how big the sprite looks
+const FEET = 0.06; // fraction of the frame below the feet
+// The camera looks down at a fixed angle, which squashes anything upright.
+// Stretching the upright sprite by this much makes it look square-on again.
+const STRETCH = Math.hypot(CAMERA.offset[1], CAMERA.offset[2]) / CAMERA.offset[2];
+const SHADOW_RADIUS = 0.28;
+
+/**
+ * The player: the original pixel-art sprite as an upright cut-out standing on
+ * its feet. Because it is truly upright (not a camera-facing billboard, which
+ * leans back), it never pokes into the wall or furniture behind it.
+ */
 export class Player {
   x = 0;
   z = 0;
-  halfSize = PLAYER.halfSize;
+  halfX = PLAYER.halfWidth;
+  halfZ = PLAYER.halfDepth;
   direction = "down";
   object = new THREE.Group();
 
@@ -39,26 +51,54 @@ export class Player {
     this.#texture = texture;
     texture.repeat.set(1 / COLS, 1 / ROWS);
 
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, alphaTest: 0.5 }));
-    sprite.center.set(0.5, 0.06); // stand on the feet
-    sprite.scale.set(1.15, 1.15, 1);
-    sprite.renderOrder = 2; // after the shadow
+    const height = SIZE * STRETCH;
+    const geometry = new THREE.PlaneGeometry(SIZE, height).translate(0, height * (0.5 - FEET), 0);
+    const body = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, alphaTest: 0.5 }));
 
-    // Drawn over whatever is under the player, so stair edges never cut it.
+    // A pale silhouette of the player, drawn only where something is in front
+    // of them, so they are never lost behind tall furniture or a wall.
+    const ghostMaterial = new THREE.MeshBasicMaterial({
+      map: texture,
+      alphaTest: 0.5,
+      color: 0xdfe8ff,
+      transparent: true,
+      opacity: 0.5,
+      depthFunc: THREE.GreaterDepth,
+      depthWrite: false,
+      fog: false,
+    });
+    // use only the sprite's shape, not its colours
+    ghostMaterial.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        "diffuseColor.a *= texture2D( map, vMapUv ).a;"
+      );
+    };
+    const ghost = new THREE.Mesh(geometry, ghostMaterial);
+    ghost.renderOrder = 10; // after the world, so there is something to be behind
+
+    // Sits on the ground and is hidden by anything in front of it.
     this.#shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.28, 20).rotateX(-Math.PI / 2),
+      new THREE.CircleGeometry(SHADOW_RADIUS, 20).rotateX(-Math.PI / 2),
       new THREE.MeshBasicMaterial({
         color: 0x000000,
         transparent: true,
         opacity: 0.35,
         depthWrite: false,
-        depthTest: false,
+        polygonOffset: true, // win against the floor art it lies on
+        polygonOffsetFactor: -2,
+        polygonOffsetUnits: -8,
       })
     );
     this.#shadow.renderOrder = 1;
 
-    this.object.add(this.#shadow, sprite);
+    this.object.add(this.#shadow, body, ghost);
     this.#show(ANIMS[this.#anim][0]);
+  }
+
+  /** How far the shadow reaches, so the caller can find the ground under all of it. */
+  get shadowRadius() {
+    return SHADOW_RADIUS;
   }
 
   /** Walk animation for a direction: "up" | "down" | "left" | "right". */
@@ -76,7 +116,7 @@ export class Player {
   /**
    * Advance the animation and place the player.
    * @param {number} y walking height (smooth, also on stairs)
-   * @param {number} groundY the surface right under the feet (the step), for the shadow
+   * @param {number} groundY the highest surface under the shadow (the step, on stairs)
    */
   update(dt, y, groundY = y) {
     this.#time += dt;

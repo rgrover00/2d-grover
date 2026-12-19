@@ -70,6 +70,7 @@ src/
   game/Input.js         keyboard, wheel and tap/click input
   game/CameraRig.js     follow camera
   game/physics.js       collision movement
+  game/Navigator.js     route-finding around walls and furniture for tap-to-walk
   game/world/           floor building, endless floor recycling, ground height
   ui/                   dialogue box, intro note, floor label
   style.css
