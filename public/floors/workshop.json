@@ -1,0 +1,264 @@
+{
+ "type": "map",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "width": 27,
+ "height": 13,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "id": 1,
+   "name": "art",
+   "type": "imagelayer",
+   "image": "workshop.png",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 2,
+   "name": "boundaries",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 1,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 176,
+     "y": 0,
+     "width": 4,
+     "height": 96
+    },
+    {
+     "id": 2,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 176,
+     "y": 128,
+     "width": 4,
+     "height": 80
+    },
+    {
+     "id": 3,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 220,
+     "y": 0,
+     "width": 4,
+     "height": 112
+    },
+    {
+     "id": 4,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 220,
+     "y": 144,
+     "width": 4,
+     "height": 64
+    },
+    {
+     "id": 5,
+     "name": "toolboard",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 24,
+     "y": 66,
+     "width": 30,
+     "height": 17
+    },
+    {
+     "id": 6,
+     "name": "idea-board",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 84,
+     "y": 66,
+     "width": 30,
+     "height": 17
+    },
+    {
+     "id": 7,
+     "name": "workbench",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 23,
+     "y": 91,
+     "width": 46,
+     "height": 15
+    },
+    {
+     "id": 8,
+     "name": "printer",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 79,
+     "y": 92,
+     "width": 16,
+     "height": 12
+    },
+    {
+     "id": 9,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 153,
+     "y": 90,
+     "width": 12,
+     "height": 8
+    },
+    {
+     "id": 10,
+     "name": "parts-bin",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 21,
+     "y": 128,
+     "width": 16,
+     "height": 8
+    },
+    {
+     "id": 11,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 41,
+     "y": 132,
+     "width": 12,
+     "height": 8
+    },
+    {
+     "id": 12,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 161,
+     "y": 131,
+     "width": 11,
+     "height": 11
+    },
+    {
+     "id": 13,
+     "name": "this-game",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 229,
+     "y": 86,
+     "width": 40,
+     "height": 19
+    },
+    {
+     "id": 14,
+     "name": "project-shelf",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 289,
+     "y": 80,
+     "width": 29,
+     "height": 16
+    },
+    {
+     "id": 15,
+     "name": "blueprints",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 247,
+     "y": 118,
+     "width": 46,
+     "height": 38
+    },
+    {
+     "id": 16,
+     "name": "arcade",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 327,
+     "y": 128,
+     "width": 14,
+     "height": 16
+    },
+    {
+     "id": 17,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 347,
+     "y": 128,
+     "width": 14,
+     "height": 16
+    },
+    {
+     "id": 18,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 367,
+     "y": 156,
+     "width": 12,
+     "height": 8
+    },
+    {
+     "id": 19,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 303,
+     "y": 165,
+     "width": 11,
+     "height": 11
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 3,
+   "name": "spawnpoints",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 20,
+     "name": "player",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 192,
+     "y": 128,
+     "width": 0,
+     "height": 0
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ]
+}

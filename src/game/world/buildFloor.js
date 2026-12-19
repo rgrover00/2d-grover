@@ -79,7 +79,10 @@ export function buildFloor({ name, texture, mapData }) {
       x1: (b.x + b.width) / TILE_PX,
       z1: (b.y + b.height) / TILE_PX,
       name: b.name || null,
-    }));
+    }))
+    // Things hanging on the back wall sit inside it; let them reach just in
+    // front of the wall so the player can walk up and touch them.
+    .map((b) => (b.name && b.z1 < LEVEL.top + 1.15 ? { ...b, z1: LEVEL.top + 1.15 } : b));
 
   const tiledBoxes = [...colliders]; // before generated walls are added
   const art = [];

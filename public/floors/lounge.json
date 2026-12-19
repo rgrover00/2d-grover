@@ -1,0 +1,264 @@
+{
+ "type": "map",
+ "orientation": "orthogonal",
+ "renderorder": "right-down",
+ "width": 27,
+ "height": 13,
+ "tilewidth": 16,
+ "tileheight": 16,
+ "infinite": false,
+ "layers": [
+  {
+   "id": 1,
+   "name": "art",
+   "type": "imagelayer",
+   "image": "lounge.png",
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 2,
+   "name": "boundaries",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 1,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 176,
+     "y": 0,
+     "width": 4,
+     "height": 112
+    },
+    {
+     "id": 2,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 176,
+     "y": 144,
+     "width": 4,
+     "height": 64
+    },
+    {
+     "id": 3,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 220,
+     "y": 0,
+     "width": 4,
+     "height": 112
+    },
+    {
+     "id": 4,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 220,
+     "y": 144,
+     "width": 4,
+     "height": 64
+    },
+    {
+     "id": 5,
+     "name": "snacks",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 101,
+     "y": 80,
+     "width": 16,
+     "height": 10
+    },
+    {
+     "id": 6,
+     "name": "coffee",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 119,
+     "y": 114,
+     "width": 26,
+     "height": 14
+    },
+    {
+     "id": 7,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 99,
+     "y": 149,
+     "width": 11,
+     "height": 11
+    },
+    {
+     "id": 8,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 162,
+     "y": 101,
+     "width": 11,
+     "height": 11
+    },
+    {
+     "id": 9,
+     "name": "movie-night",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 256,
+     "y": 66,
+     "width": 30,
+     "height": 17
+    },
+    {
+     "id": 10,
+     "name": "game-shelf",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 321,
+     "y": 80,
+     "width": 29,
+     "height": 16
+    },
+    {
+     "id": 11,
+     "name": "lounge-sofa",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 241,
+     "y": 102,
+     "width": 30,
+     "height": 18
+    },
+    {
+     "id": 12,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 291,
+     "y": 102,
+     "width": 30,
+     "height": 18
+    },
+    {
+     "id": 13,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 267,
+     "y": 130,
+     "width": 26,
+     "height": 14
+    },
+    {
+     "id": 14,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 257,
+     "y": 158,
+     "width": 42,
+     "height": 15
+    },
+    {
+     "id": 15,
+     "name": "contact",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 355,
+     "y": 128,
+     "width": 14,
+     "height": 6
+    },
+    {
+     "id": 16,
+     "name": "guestbook",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 385,
+     "y": 127,
+     "width": 14,
+     "height": 7
+    },
+    {
+     "id": 17,
+     "name": "high-score",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 395,
+     "y": 84,
+     "width": 14,
+     "height": 16
+    },
+    {
+     "id": 18,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 229,
+     "y": 167,
+     "width": 11,
+     "height": 11
+    },
+    {
+     "id": 19,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 401,
+     "y": 167,
+     "width": 11,
+     "height": 11
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  },
+  {
+   "id": 3,
+   "name": "spawnpoints",
+   "type": "objectgroup",
+   "objects": [
+    {
+     "id": 20,
+     "name": "player",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 192,
+     "y": 128,
+     "width": 0,
+     "height": 0
+    }
+   ],
+   "opacity": 1,
+   "visible": true,
+   "x": 0,
+   "y": 0
+  }
+ ]
+}
