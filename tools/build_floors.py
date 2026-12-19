@@ -1,14 +1,22 @@
 #!/usr/bin/env python3
-"""Generate the extra floors (pixel art PNG + Tiled-style JSON) in public/floors/.
+"""Generate every floor (pixel art PNG + Tiled-style JSON) and the furniture
+atlas into public/floors/.
 
     python3 tools/build_floors.py          # needs Pillow
 
 Each floor is 27 x 13 tiles of 16 px and follows the contract in src/config.js:
 rows 4-10 are flat floor (row 4 = back wall with art), and the stairwell
-(columns 11-13) is open top and bottom. Furniture is either cut from the
-original public/map.png or drawn here in the same palette.
+(columns 11-13) is open top and bottom.
 
-To change a floor, edit its entry in FLOORS at the bottom and re-run.
+The floor PNG holds only what is flat: floor, wall art and rugs. Furniture is
+3D: every sprite has a `profile` that says, from its bottom row upwards, which
+rows are upright ("f" solid front, "c" cut-out such as legs, screens or
+plants) and which lie flat ("t" top surfaces). The game folds the sprite
+along those rows into a stepped shape (see src/game/world/buildProps.js).
+
+Furniture is either cut from the original hand-made map (tools/source/home.png)
+or drawn here in the same palette. To change a floor, edit its function at the
+bottom and re-run.
 """
 import json
 import random
@@ -48,7 +56,8 @@ PINK = (226, 120, 170)
 TAN = (176, 146, 116)
 TAN_D = (132, 106, 88)
 
-SOURCE = Image.open(PUBLIC / "map.png").convert("RGBA")
+SOURCE_DIR = ROOT / "tools" / "source"
+SOURCE = Image.open(SOURCE_DIR / "home.png").convert("RGBA")
 FLOOR_TILE = SOURCE.crop((12 * T, 7 * T, 13 * T, 8 * T))
 WALL_TILE = Image.new("RGBA", (T, T))
 for _x in (0, 8):  # a clean 8 px strip of wall, repeated
@@ -197,13 +206,16 @@ def router_table():
 
 
 def console(w=44):
-    """Operations desk with three screens."""
-    c = table(w, 20)
+    """Operations desk with three screens standing at the back."""
+    c = Canvas(w, 26)
+    c.box(0, 9, w, 14, LIGHT)
+    c.rect(1, 20, w - 2, 2, PALE)
+    c.box(1, 22, 3, 4, SHADE).box(w - 4, 22, 3, 4, SHADE)
     for i in range(3):
         x = 3 + i * ((w - 6) // 3)
-        c.box(x, 1, 11, 8, NAVY)
-        c.rect(x + 2, 3, 5, 1, SKY).rect(x + 2, 5, 7, 1, BLUE).rect(x + 4, 9, 3, 1, OUTLINE)
-    c.rect(4, 11, w - 8, 1, SLATE)
+        c.box(x, 0, 11, 8, NAVY)
+        c.rect(x + 2, 2, 5, 1, SKY).rect(x + 2, 4, 7, 1, BLUE).rect(x + 4, 8, 3, 1, OUTLINE)
+    c.rect(4, 13, 10, 3, SLATE).rect(18, 13, 10, 3, SLATE).rect(32, 13, 8, 3, SLATE)  # keyboards
     return c.im
 
 
@@ -346,66 +358,134 @@ def rug(w, h, color, inner=None):
     return c.im
 
 
+
+# ---------------------------------------------------------------- catalogue
+
+def stand(im):
+    """A sprite that simply stands upright as a cut-out (plants, chairs, posts)."""
+    return [["c", im.height]]
+
+
+def desk_profile(im, upright=0):
+    """Legs, front edge, table top, and optionally things standing at the back."""
+    profile = [["c", 3], ["f", 3], ["t", im.height - 6 - upright]]
+    return profile + ([["c", upright]] if upright else [])
+
+
+def cabinet(im, top):
+    """A solid front with a thin top face (racks, fridges, bookcases, crates)."""
+    return [["f", im.height - top], ["t", top]]
+
+
 SOFA = cut((96, 96, 128, 120), on_rug=True)
+SOFA_PROFILE = [["f", 4], ["t", 8], ["f", 9], ["t", 3]]  # seat front, seat, backrest, back top
+HOME_BOXES = {  # where each piece sits in the original map
+    "fridge": (66, 66, 84, 90), "chair": (147, 78, 160, 102), "pc": (160, 70, 176, 112),
+    "tv": (96, 139, 140, 160), "suitcase": (160, 137, 176, 160), "desk": (224, 70, 266, 105),
+    "shelf": (272, 64, 303, 96), "bigtable": (258, 120, 306, 162), "plant": (225, 148, 238, 176),
+    "plant2": (323, 148, 336, 176),
+}
+CUT = {k: cut(v) for k, v in HOME_BOXES.items()}
+
+# name -> (image, profile). Profiles are read from the bottom row of the image upwards.
 SPRITES = {
-    # cut from the original map: (image, collider as fractions of the sprite: x0, y0, x1, y1)
-    "fridge": cut((66, 66, 84, 90)),
-    "chair": cut((147, 78, 160, 102)),
-    "pc": cut((160, 70, 176, 112)),
-    "sofa": SOFA,
-    "sofa_teal": tint(SOFA, (0.75, 1.25, 1.35)),
-    "sofa_rose": tint(SOFA, (1.5, 0.85, 1.0)),
-    "tv": cut((96, 139, 140, 160)),
-    "suitcase": cut((160, 137, 176, 160)),
-    "desk": cut((224, 70, 266, 105)),
-    "shelf": cut((272, 64, 303, 96)),
-    "bigtable": cut((258, 120, 306, 162)),
-    "plant": cut((225, 148, 238, 176)),
-    # drawn here
-    "rack0": rack(1), "rack1": rack(2), "rack2": rack(3), "rack3": rack(4), "rack4": rack(5), "rack5": rack(6),
-    "dash_graphs": dashboard(30, "graphs"),
-    "dash_map": dashboard(30, "map"),
-    "whiteboard": whiteboard(30),
-    "cert_blue": frame(BLUE), "cert_red": frame(RED), "cert_green": frame(GREEN),
-    "cert_amber": frame(AMBER), "cert_teal": frame(TEAL), "cert_pink": frame(PINK),
-    "poster_a": poster((RED, AMBER, BLUE)),
-    "poster_b": poster((TEAL, SKY, LIME)),
-    "poster_c": poster((PINK, AMBER, TEAL)),
-    "router": router_table(),
-    "console": console(44),
-    "stack0": stack(11), "stack1": stack(12), "stack2": stack(13), "stack3": stack(14),
-    "reading_desk": reading_desk(),
-    "globe": globe(),
-    "workbench": workbench(48),
-    "toolboard": toolboard(30),
-    "crate": crate(14), "crate_wide": crate(18),
-    "printer": printer3d(),
-    "arcade_a": arcade(BLUE, AMBER),
-    "arcade_b": arcade(PINK, SKY),
-    "mailbox": mailbox(),
-    "lectern": lectern(),
-    "coffee": coffee_table(),
+    "fridge": (CUT["fridge"], cabinet(CUT["fridge"], 3)),
+    "chair": (CUT["chair"], stand(CUT["chair"])),
+    "pc": (CUT["pc"], stand(CUT["pc"])),
+    "sofa": (SOFA, SOFA_PROFILE),
+    "sofa_teal": (tint(SOFA, (0.75, 1.25, 1.35)), SOFA_PROFILE),
+    "sofa_rose": (tint(SOFA, (1.5, 0.85, 1.0)), SOFA_PROFILE),
+    "tv": (CUT["tv"], [["c", 4], ["t", 8], ["c", 9]]),  # legs, glass top, screen
+    "suitcase": (CUT["suitcase"], stand(CUT["suitcase"])),
+    "desk": (CUT["desk"], [["c", 4], ["f", 3], ["t", 18], ["c", 10]]),  # monitors stand at the back
+    "shelf": (CUT["shelf"], cabinet(CUT["shelf"], 4)),
+    "bigtable": (CUT["bigtable"], [["c", 4], ["f", 3], ["t", 35]]),
+    "plant": (CUT["plant"], stand(CUT["plant"])),
+    "plant2": (CUT["plant2"], stand(CUT["plant2"])),
 }
 
-# Sprites that hang on the back wall (no floor footprint).
-WALL_ITEMS = {"dash_graphs", "dash_map", "whiteboard", "toolboard"} | {
-    k for k in SPRITES if k.startswith(("cert_", "poster_"))
+
+def add(name, im, profile):
+    assert sum(n for _, n in profile) == im.height, name
+    SPRITES[name] = (im, profile)
+
+
+for _i in range(6):
+    add(f"rack{_i}", rack(_i + 1), [["f", 24], ["t", 6]])
+for _i in range(4):
+    add(f"stack{_i}", stack(_i + 11), [["f", 23], ["t", 5]])
+add("router", router_table(), desk_profile(router_table()))
+add("console", console(44), [["c", 4], ["f", 2], ["t", 11], ["c", 9]])
+add("reading_desk", reading_desk(), desk_profile(reading_desk()))
+add("workbench", workbench(48), desk_profile(workbench(48)))
+add("coffee", coffee_table(), desk_profile(coffee_table()))
+add("crate", crate(14), [["f", 9], ["t", 5]])
+add("crate_wide", crate(18), [["f", 9], ["t", 5]])
+add("arcade_a", arcade(BLUE, AMBER), [["f", 25], ["t", 5]])
+add("arcade_b", arcade(PINK, SKY), [["f", 25], ["t", 5]])
+for _name, _im in [("globe", globe()), ("printer", printer3d()), ("mailbox", mailbox()), ("lectern", lectern())]:
+    add(_name, _im, stand(_im))
+
+# Flat art that hangs on the back wall (painted into the floor PNG's wall row).
+WALL_ART = {
+    "dash_graphs": dashboard(30, "graphs"), "dash_map": dashboard(30, "map"),
+    "whiteboard": whiteboard(30), "toolboard": toolboard(30),
+    "cert_blue": frame(BLUE), "cert_red": frame(RED), "cert_green": frame(GREEN),
+    "cert_amber": frame(AMBER), "cert_teal": frame(TEAL), "cert_pink": frame(PINK),
+    "poster_a": poster((RED, AMBER, BLUE)), "poster_b": poster((TEAL, SKY, LIME)),
+    "poster_c": poster((PINK, AMBER, TEAL)),
 }
-# Floor-standing sprites: which part of the image you bump into (the base).
-FOOTPRINT_FROM = {"default": 0.45, "plant": 0.6, "pc": 0.55, "chair": 0.5, "mailbox": 0.75, "lectern": 0.7,
-                  "globe": 0.7, "bigtable": 0.1, "coffee": 0.15, "console": 0.3, "workbench": 0.3,
-                  "reading_desk": 0.3, "router": 0.3, "tv": 0.3, "sofa": 0.25, "sofa_teal": 0.25, "sofa_rose": 0.25}
+
+WALL_FRONT = (TOP + 1) * T  # y of the back wall's front face, px
+MIN_FOOT = 5  # px: how deep a cut-out's base is for collisions
+
+
+def depth_of(profile):
+    return sum(n for kind, n in profile if kind == "t")
+
+
+def rise_of(profile):
+    return sum(n for kind, n in profile if kind != "t")
+
+
+def write_atlas():
+    """Pack every furniture sprite into one texture, with a side-colour swatch each."""
+    pad, row_h = 4, max(im.height for im, _ in SPRITES.values()) + 4
+    x = y = pad
+    width = 512
+    entries, placed = {}, []
+    for name, (im, profile) in SPRITES.items():
+        if x + im.width + 4 + pad * 2 > width:
+            x, y = pad, y + row_h + pad
+        px = im.load()
+        colors = [px[i, j][:3] for j in range(im.height) for i in range(im.width)
+                  if px[i, j][3] and px[i, j][:3] != OUTLINE]
+        common = max(set(colors), key=colors.count) if colors else SHADE
+        side = tuple(int(v * 0.8) for v in common)
+        placed.append((im, x, y, side))
+        entries[name] = {"x": x, "y": y, "w": im.width, "h": im.height, "profile": profile,
+                         "side": [x + im.width + pad + 2, y + 2]}
+        x += im.width + pad + 4 + pad
+    atlas = Image.new("RGBA", (width, y + row_h + pad), (0, 0, 0, 0))
+    for im, sx, sy, side in placed:
+        atlas.paste(im, (sx, sy))
+        atlas.paste(side + (255,), (sx + im.width + pad, sy, sx + im.width + pad + 4, sy + 4))
+    atlas.save(OUT / "props.png", optimize=True)
+    data = {"image": "props.png", "width": atlas.width, "height": atlas.height, "sprites": entries}
+    (OUT / "props.json").write_text(json.dumps(data, indent=1) + "\n")
+    print(f"props: {len(entries)} sprites, {atlas.width}x{atlas.height}")
 
 
 # ------------------------------------------------------------------ floors
 
 class Floor:
-    def __init__(self, slug, name):
+    def __init__(self, slug, name, base=None):
         self.slug, self.name = slug, name
-        self.im = Image.new("RGBA", (W * T, H * T), (0, 0, 0, 0))
-        self.boxes = []  # (name, x, y, w, h) in px
-        self.cells = set()
-        self.room(STAIR[0], 0, STAIR[1], H, wall=False)
+        self.im = base.copy() if base else Image.new("RGBA", (W * T, H * T), (0, 0, 0, 0))
+        self.boxes = []  # (name, x, y, w, h, lift) in px; lift = how tall the thing is
+        self.props = []
+        if not base:
+            self.room(STAIR[0], 0, STAIR[1], H, wall=False)
 
     def room(self, c0, r0, c1, r1, wall=True):
         """Floor tiles for columns c0..c1-1, rows r0..r1-1; the top row is the back wall."""
@@ -413,44 +493,54 @@ class Floor:
             for c in range(c0, c1):
                 tile = WALL_TILE if wall and r == TOP and r0 == TOP else FLOOR_TILE
                 self.im.paste(tile, (c * T, r * T))
-                self.cells.add((c, r))
         return self
 
-    def doors(self, left=None, right=None, half_walls=()):
+    def doors(self, left=None, right=None):
         """Thin walls along both sides of the stairwell, with door gaps (rows, inclusive-exclusive)."""
         for x, door in ((HALL_L, left), (HALL_R - 4, right)):
             spans = [(0, H * T)] if door is None else [(0, door[0] * T), (door[1] * T, H * T)]
             for y0, y1 in spans:
-                self.boxes.append(("", x, y0, 4, y1 - y0))
-        for x, y, w, h in half_walls:  # extra partitions inside rooms, px
-            self.boxes.append(("", x, y, w, h))
+                self.boxes.append(("", x, y0, 4, y1 - y0, 0))
         return self
 
     def rug(self, x, y, w, h, color):
         self.im.alpha_composite(rug(w, h, color), (x, y))
         return self
 
-    def put(self, sprite, x, y, name="", solid=True):
-        """Place a sprite with its top-left at (x, y) px. `name` makes it interactive."""
-        im = SPRITES[sprite]
+    def hang(self, art, x, y, name=""):
+        """Paint flat art on the back wall. `name` makes it interactive."""
+        im = WALL_ART[art]
         self.im.alpha_composite(im, (x, y))
-        if sprite in WALL_ITEMS:
-            if name:  # reach just in front of the wall so you can walk up to it
-                self.boxes.append((name, x, y, im.width, (TOP + 1) * T + 3 - y))
-            return self
+        if name:  # reach just in front of the wall so you can walk up to it
+            self.boxes.append((name, x, y, im.width, WALL_FRONT + 3 - y, 0))
+        return self
+
+    def put(self, sprite, x, y=None, name="", solid=True):
+        """Stand a piece of furniture with its sprite's top-left at (x, y) px.
+
+        Leave y out to push it back against the wall. `name` makes it
+        interactive; a list of names splits it left to right.
+        """
+        im, profile = SPRITES[sprite]
+        foot = max(depth_of(profile), MIN_FOOT)
+        front = WALL_FRONT + foot if y is None else y + im.height
+        self.props.append({"sprite": sprite, "x": x, "front": front})
         if solid or name:
-            top = y + round(im.height * FOOTPRINT_FROM.get(sprite, FOOTPRINT_FROM["default"]))
-            top = max(top, (TOP + 1) * T) if y < (TOP + 1) * T else top
-            self.boxes.append((name, x + 1, top, im.width - 2, y + im.height - top))
+            names = name if isinstance(name, list) else [name]
+            part = (im.width - 2) / len(names)
+            for i, n in enumerate(names):
+                self.boxes.append((n, round(x + 1 + i * part), front - foot, round(part), foot, rise_of(profile)))
         return self
 
     def save(self):
-        OUT.mkdir(exist_ok=True)
         self.im.save(OUT / f"{self.slug}.png", optimize=True)
-        objects = [
-            {"id": i + 1, "name": n, "type": "", "rotation": 0, "visible": True, "x": x, "y": y, "width": w, "height": h}
-            for i, (n, x, y, w, h) in enumerate(self.boxes)
-        ]
+        objects = []
+        for i, (n, x, y, w, h, lift) in enumerate(self.boxes):
+            obj = {"id": i + 1, "name": n, "type": "", "rotation": 0, "visible": True,
+                   "x": x, "y": y, "width": w, "height": h}
+            if lift:
+                obj["lift"] = lift
+            objects.append(obj)
         spawn = {"id": len(objects) + 1, "name": "player", "type": "", "rotation": 0, "visible": True,
                  "x": 192, "y": 128, "width": 0, "height": 0}
         data = {
@@ -464,9 +554,45 @@ class Floor:
                 {"id": 3, "name": "spawnpoints", "type": "objectgroup", "objects": [spawn],
                  "opacity": 1, "visible": True, "x": 0, "y": 0},
             ],
+            "props": self.props,
         }
         (OUT / f"{self.slug}.json").write_text(json.dumps(data, indent=1) + "\n")
-        print(f"{self.slug}: {len(objects)} boundaries, {sum(1 for b in self.boxes if b[0])} interactive")
+        print(f"{self.slug}: {len(self.props)} props, {sum(1 for b in self.boxes if b[0])} interactive")
+
+
+def home():
+    """The original hand-made floor, with its furniture lifted out into 3D."""
+    base = SOURCE.copy()
+    for key, (x0, y0, x1, y1) in {**HOME_BOXES, "sofa": (96, 96, 128, 120)}.items():
+        mask = (SOFA if key == "sofa" else CUT[key]).getchannel("A")
+        clean = Image.new("RGBA", (x1 - x0, y1 - y0))
+        for y in range(y0, y1):
+            for x in range(x0, x1):
+                tile = WALL_TILE if y < WALL_FRONT else FLOOR_TILE
+                clean.putpixel((x - x0, y - y0), tile.getpixel((x % T, y % T)))
+        base.paste(clean, (x0, y0), mask)
+    f = Floor("home", "Home", base)
+    f.rug(88, 102, 63, 38, (131, 148, 172))
+    # keep the hand-drawn walls and the two triggers that are not furniture
+    source = json.loads((SOURCE_DIR / "home.json").read_text())
+    for layer in source["layers"]:
+        if layer["name"] != "boundaries":
+            continue
+        for o in layer["objects"]:
+            if o["width"] and o["height"] and o["name"] in ("", "exit", "cs-degree"):
+                f.boxes.append((o["name"], o["x"], o["y"], o["width"], o["height"], 0))
+    f.put("fridge", 66)
+    f.put("chair", 147, 78, solid=False)
+    f.put("pc", 160, 70, name="pc")
+    f.put("sofa", 96, 96, name="sofa-table")
+    f.put("tv", 96, 139, name="tv")
+    f.put("suitcase", 160, 137)
+    f.put("desk", 224, name=["resume", "projects"])
+    f.put("shelf", 272, name="library")
+    f.put("bigtable", 258, 120, name="bed")
+    f.put("plant", 225, 148)
+    f.put("plant2", 323, 148)
+    return f
 
 
 def network_lab():
@@ -474,25 +600,25 @@ def network_lab():
     # Left: server room, the full depth of the floor. Right: operations room.
     f.room(2, 4, 11, 11).room(14, 4, 24, 10)
     f.doors(left=(6, 8), right=(6, 8))
-    f.rug(40, 136, 96, 24, (96, 108, 140))
+    f.rug(40, 144, 96, 24, (96, 108, 140))
     for i in range(4):  # back row of racks against the wall
-        f.put(f"rack{i}", 36 + i * 18, 70, name="server-rack" if i == 1 else "")
-    f.put("dash_graphs", 116, 66, name="monitoring")
+        f.put(f"rack{i}", 36 + i * 18, name="server-rack" if i == 1 else "")
+    f.hang("dash_graphs", 116, 66, name="monitoring")
     for i in range(3):  # a second aisle of racks
-        f.put(f"rack{i + 3}", 36 + i * 18, 108)
-    f.put("router", 140, 142, name="router")
-    f.put("plant", 160, 84)
+        f.put(f"rack{i + 3}", 36 + i * 18, 106)
+    f.put("router", 142, 142, name="router")
+    f.put("plant", 160)
     # operations room
-    f.put("dash_map", 232, 66, name="world-map")
-    f.put("whiteboard", 270, 66, name="whiteboard")
-    f.put("cert_teal", 310, 67)
-    f.put("poster_b", 346, 66)
-    f.rug(244, 104, 100, 44, (88, 120, 136))
-    f.put("console", 250, 108, name="noc-desk")
+    f.hang("dash_map", 232, 66, name="world-map")
+    f.hang("whiteboard", 270, 66, name="whiteboard")
+    f.hang("cert_teal", 310, 67)
+    f.hang("poster_b", 340, 66)
+    f.rug(244, 104, 100, 46, (88, 120, 136))
+    f.put("console", 250, 106, name="noc-desk")
     f.put("chair", 266, 122, solid=False)
-    f.put("fridge", 364, 68, name="snack-fridge")
-    f.put("plant", 228, 132)
-    f.put("suitcase", 364, 136, name="go-bag")
+    f.put("fridge", 362, name="snack-fridge")
+    f.put("plant", 228, 130)
+    f.put("suitcase", 364, 134, name="go-bag")
     return f
 
 
@@ -502,25 +628,25 @@ def library():
     f.room(5, 4, 11, 11).room(14, 4, 25, 10)
     f.doors(left=(8, 10), right=(6, 8))
     for i, color in enumerate(["blue", "red", "green", "amber", "teal", "pink"]):
-        f.put(f"cert_{color}", 83 + i * 15, 67 + (i % 2) * 2, name="cert-wall" if i == 2 else "")
+        f.hang(f"cert_{color}", 83 + i * 15, 67 + (i % 2) * 2, name="cert-wall" if i == 2 else "")
     f.rug(92, 96, 72, 52, (140, 116, 132))
     f.put("lectern", 120, 108, name="cert-book")
-    f.put("plant", 82, 82)
+    f.put("plant", 82)
     f.put("plant", 161, 146)
     f.put("globe", 84, 150, name="globe")
-    # reading room: bookcases along the wall and two free-standing rows
-    f.put("shelf", 228, 64, name="books-network")
-    f.put("shelf", 262, 64)
-    f.put("poster_a", 300, 66)
-    f.put("shelf", 320, 64, name="books-code")
-    f.put("shelf", 354, 64)
+    # reading room: bookcases along the wall and a free-standing row
+    f.put("shelf", 228, name="books-network")
+    f.put("shelf", 262)
+    f.hang("poster_a", 300, 66)
+    f.put("shelf", 320, name="books-code")
+    f.put("shelf", 354)
     f.put("stack0", 300, 104, name="books-fun")
     f.put("stack1", 328, 104)
     f.put("stack2", 356, 104)
     f.rug(230, 110, 60, 44, (104, 124, 150))
-    f.put("reading_desk", 244, 118, name="reading-desk")
-    f.put("chair", 252, 132, solid=False)
-    f.put("plant", 384, 140)
+    f.put("reading_desk", 244, 116, name="reading-desk")
+    f.put("chair", 252, 128, solid=False)
+    f.put("plant", 384, 130)
     return f
 
 
@@ -529,21 +655,20 @@ def workshop():
     # Left: long workshop. Right: project studio with a storage annex (L-shape).
     f.room(1, 4, 11, 9).room(14, 4, 20, 11).room(20, 7, 24, 11, wall=False)
     f.doors(left=(6, 8), right=(7, 9))
-    f.put("toolboard", 24, 66, name="toolboard")
-    f.put("poster_c", 62, 66)
-    f.put("whiteboard", 84, 66, name="idea-board")
-    f.put("cert_amber", 124, 67)
-    f.put("workbench", 22, 84, name="workbench")
-    f.put("printer", 78, 82, name="printer")
-    f.put("crate", 152, 84)
+    f.hang("toolboard", 24, 66, name="toolboard")
+    f.hang("whiteboard", 62, 66, name="idea-board")
+    f.hang("poster_c", 106, 66)
+    f.hang("cert_amber", 128, 67)
+    f.put("workbench", 100, name="workbench")
+    f.put("printer", 154, name="printer")
     f.rug(60, 112, 84, 26, (150, 130, 104))
     f.put("crate_wide", 20, 122, name="parts-bin")
     f.put("crate", 40, 126)
     f.put("plant", 160, 114)
     # studio
-    f.put("desk", 228, 70, name="this-game")
-    f.put("poster_a", 274, 66)
-    f.put("shelf", 288, 64, name="project-shelf")
+    f.put("desk", 228, name="this-game")
+    f.hang("poster_a", 274, 66)
+    f.put("shelf", 288, name="project-shelf")
     f.rug(240, 118, 72, 40, (96, 132, 124))
     f.put("bigtable", 246, 114, name="blueprints")
     f.put("arcade_a", 326, 114, name="arcade")
@@ -558,34 +683,36 @@ def lounge():
     # Left: small snack nook. Right: the big lounge where visitors say hello.
     f.room(6, 4, 11, 10).room(14, 4, 26, 11)
     f.doors(left=(7, 9), right=(7, 9))
-    f.put("fridge", 100, 66, name="snacks")
-    f.put("poster_b", 124, 66)
-    f.put("cert_pink", 144, 67)
+    f.put("fridge", 100, name="snacks")
+    f.hang("poster_b", 124, 66)
+    f.hang("cert_pink", 144, 67)
     f.rug(104, 104, 60, 40, (128, 112, 150))
     f.put("coffee", 118, 112, name="coffee")
-    f.put("plant", 98, 132)
-    f.put("plant", 161, 84)
+    f.put("plant", 98, 130)
+    f.put("plant", 161)
     # lounge
-    f.put("poster_c", 232, 66)
-    f.put("dash_graphs", 256, 66, name="movie-night")
-    f.put("cert_blue", 296, 67)
-    f.put("shelf", 320, 64, name="game-shelf")
-    f.put("poster_a", 362, 66)
+    f.hang("poster_c", 232, 66)
+    f.hang("dash_graphs", 256, 66, name="movie-night")
+    f.hang("cert_blue", 296, 67)
+    f.put("shelf", 320, name="game-shelf")
+    f.hang("poster_a", 362, 66)
+    f.put("arcade_b", 394, name="high-score")
     f.rug(238, 100, 100, 56, (110, 132, 164))
     f.put("sofa_teal", 240, 96, name="lounge-sofa")
     f.put("sofa_rose", 290, 96)
     f.put("coffee", 266, 128)
-    f.put("tv", 256, 152, solid=True)
+    f.put("tv", 256, 152)
     f.put("mailbox", 354, 110, name="contact")
     f.put("lectern", 384, 112, name="guestbook")
-    f.put("arcade_b", 394, 70, name="high-score")
-    f.put("plant", 228, 150)
-    f.put("plant", 400, 150)
+    f.put("plant", 228, 146)
+    f.put("plant", 400, 146)
     return f
 
 
-FLOORS = [network_lab, library, workshop, lounge]
+FLOORS = [home, network_lab, library, workshop, lounge]
 
 if __name__ == "__main__":
+    OUT.mkdir(exist_ok=True)
+    write_atlas()
     for build in FLOORS:
         build().save()

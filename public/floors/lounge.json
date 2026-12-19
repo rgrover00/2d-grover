@@ -76,7 +76,8 @@
      "x": 101,
      "y": 80,
      "width": 16,
-     "height": 10
+     "height": 5,
+     "lift": 21
     },
     {
      "id": 6,
@@ -85,9 +86,10 @@
      "rotation": 0,
      "visible": true,
      "x": 119,
-     "y": 114,
+     "y": 118,
      "width": 26,
-     "height": 14
+     "height": 10,
+     "lift": 6
     },
     {
      "id": 7,
@@ -96,9 +98,10 @@
      "rotation": 0,
      "visible": true,
      "x": 99,
-     "y": 149,
+     "y": 153,
      "width": 11,
-     "height": 11
+     "height": 5,
+     "lift": 28
     },
     {
      "id": 8,
@@ -107,9 +110,10 @@
      "rotation": 0,
      "visible": true,
      "x": 162,
-     "y": 101,
+     "y": 80,
      "width": 11,
-     "height": 11
+     "height": 5,
+     "lift": 28
     },
     {
      "id": 9,
@@ -131,29 +135,32 @@
      "x": 321,
      "y": 80,
      "width": 29,
-     "height": 16
+     "height": 5,
+     "lift": 28
     },
     {
      "id": 11,
+     "name": "high-score",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 395,
+     "y": 80,
+     "width": 14,
+     "height": 5,
+     "lift": 25
+    },
+    {
+     "id": 12,
      "name": "lounge-sofa",
      "type": "",
      "rotation": 0,
      "visible": true,
      "x": 241,
-     "y": 102,
+     "y": 109,
      "width": 30,
-     "height": 18
-    },
-    {
-     "id": 12,
-     "name": "",
-     "type": "",
-     "rotation": 0,
-     "visible": true,
-     "x": 291,
-     "y": 102,
-     "width": 30,
-     "height": 18
+     "height": 11,
+     "lift": 13
     },
     {
      "id": 13,
@@ -161,10 +168,11 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "x": 267,
-     "y": 130,
-     "width": 26,
-     "height": 14
+     "x": 291,
+     "y": 109,
+     "width": 30,
+     "height": 11,
+     "lift": 13
     },
     {
      "id": 14,
@@ -172,43 +180,47 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "x": 257,
-     "y": 158,
-     "width": 42,
-     "height": 15
+     "x": 267,
+     "y": 134,
+     "width": 26,
+     "height": 10,
+     "lift": 6
     },
     {
      "id": 15,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 257,
+     "y": 165,
+     "width": 42,
+     "height": 8,
+     "lift": 13
+    },
+    {
+     "id": 16,
      "name": "contact",
      "type": "",
      "rotation": 0,
      "visible": true,
      "x": 355,
-     "y": 128,
+     "y": 129,
      "width": 14,
-     "height": 6
+     "height": 5,
+     "lift": 24
     },
     {
-     "id": 16,
+     "id": 17,
      "name": "guestbook",
      "type": "",
      "rotation": 0,
      "visible": true,
      "x": 385,
-     "y": 127,
+     "y": 129,
      "width": 14,
-     "height": 7
-    },
-    {
-     "id": 17,
-     "name": "high-score",
-     "type": "",
-     "rotation": 0,
-     "visible": true,
-     "x": 395,
-     "y": 84,
-     "width": 14,
-     "height": 16
+     "height": 5,
+     "lift": 22
     },
     {
      "id": 18,
@@ -217,9 +229,10 @@
      "rotation": 0,
      "visible": true,
      "x": 229,
-     "y": 167,
+     "y": 169,
      "width": 11,
-     "height": 11
+     "height": 5,
+     "lift": 28
     },
     {
      "id": 19,
@@ -228,9 +241,10 @@
      "rotation": 0,
      "visible": true,
      "x": 401,
-     "y": 167,
+     "y": 169,
      "width": 11,
-     "height": 11
+     "height": 5,
+     "lift": 28
     }
    ],
    "opacity": 1,
@@ -259,6 +273,78 @@
    "visible": true,
    "x": 0,
    "y": 0
+  }
+ ],
+ "props": [
+  {
+   "sprite": "fridge",
+   "x": 100,
+   "front": 85
+  },
+  {
+   "sprite": "coffee",
+   "x": 118,
+   "front": 128
+  },
+  {
+   "sprite": "plant",
+   "x": 98,
+   "front": 158
+  },
+  {
+   "sprite": "plant",
+   "x": 161,
+   "front": 85
+  },
+  {
+   "sprite": "shelf",
+   "x": 320,
+   "front": 85
+  },
+  {
+   "sprite": "arcade_b",
+   "x": 394,
+   "front": 85
+  },
+  {
+   "sprite": "sofa_teal",
+   "x": 240,
+   "front": 120
+  },
+  {
+   "sprite": "sofa_rose",
+   "x": 290,
+   "front": 120
+  },
+  {
+   "sprite": "coffee",
+   "x": 266,
+   "front": 144
+  },
+  {
+   "sprite": "tv",
+   "x": 256,
+   "front": 173
+  },
+  {
+   "sprite": "mailbox",
+   "x": 354,
+   "front": 134
+  },
+  {
+   "sprite": "lectern",
+   "x": 384,
+   "front": 134
+  },
+  {
+   "sprite": "plant",
+   "x": 228,
+   "front": 174
+  },
+  {
+   "sprite": "plant",
+   "x": 400,
+   "front": 174
   }
  ]
 }

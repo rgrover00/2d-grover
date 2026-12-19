@@ -84,7 +84,7 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "x": 84,
+     "x": 62,
      "y": 66,
      "width": 30,
      "height": 17
@@ -95,10 +95,11 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "x": 23,
-     "y": 91,
+     "x": 101,
+     "y": 80,
      "width": 46,
-     "height": 15
+     "height": 16,
+     "lift": 6
     },
     {
      "id": 8,
@@ -106,32 +107,35 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "x": 79,
-     "y": 92,
+     "x": 155,
+     "y": 80,
      "width": 16,
-     "height": 12
+     "height": 5,
+     "lift": 22
     },
     {
      "id": 9,
-     "name": "",
-     "type": "",
-     "rotation": 0,
-     "visible": true,
-     "x": 153,
-     "y": 90,
-     "width": 12,
-     "height": 8
-    },
-    {
-     "id": 10,
      "name": "parts-bin",
      "type": "",
      "rotation": 0,
      "visible": true,
      "x": 21,
-     "y": 128,
+     "y": 131,
      "width": 16,
-     "height": 8
+     "height": 5,
+     "lift": 9
+    },
+    {
+     "id": 10,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 41,
+     "y": 135,
+     "width": 12,
+     "height": 5,
+     "lift": 9
     },
     {
      "id": 11,
@@ -139,35 +143,26 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "x": 41,
-     "y": 132,
-     "width": 12,
-     "height": 8
+     "x": 161,
+     "y": 137,
+     "width": 11,
+     "height": 5,
+     "lift": 28
     },
     {
      "id": 12,
-     "name": "",
-     "type": "",
-     "rotation": 0,
-     "visible": true,
-     "x": 161,
-     "y": 131,
-     "width": 11,
-     "height": 11
-    },
-    {
-     "id": 13,
      "name": "this-game",
      "type": "",
      "rotation": 0,
      "visible": true,
      "x": 229,
-     "y": 86,
+     "y": 80,
      "width": 40,
-     "height": 19
+     "height": 18,
+     "lift": 17
     },
     {
-     "id": 14,
+     "id": 13,
      "name": "project-shelf",
      "type": "",
      "rotation": 0,
@@ -175,29 +170,44 @@
      "x": 289,
      "y": 80,
      "width": 29,
-     "height": 16
+     "height": 5,
+     "lift": 28
     },
     {
-     "id": 15,
+     "id": 14,
      "name": "blueprints",
      "type": "",
      "rotation": 0,
      "visible": true,
      "x": 247,
-     "y": 118,
+     "y": 121,
      "width": 46,
-     "height": 38
+     "height": 35,
+     "lift": 7
     },
     {
-     "id": 16,
+     "id": 15,
      "name": "arcade",
      "type": "",
      "rotation": 0,
      "visible": true,
      "x": 327,
-     "y": 128,
+     "y": 139,
      "width": 14,
-     "height": 16
+     "height": 5,
+     "lift": 25
+    },
+    {
+     "id": 16,
+     "name": "",
+     "type": "",
+     "rotation": 0,
+     "visible": true,
+     "x": 347,
+     "y": 139,
+     "width": 14,
+     "height": 5,
+     "lift": 25
     },
     {
      "id": 17,
@@ -205,10 +215,11 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "x": 347,
-     "y": 128,
-     "width": 14,
-     "height": 16
+     "x": 367,
+     "y": 159,
+     "width": 12,
+     "height": 5,
+     "lift": 9
     },
     {
      "id": 18,
@@ -216,21 +227,11 @@
      "type": "",
      "rotation": 0,
      "visible": true,
-     "x": 367,
-     "y": 156,
-     "width": 12,
-     "height": 8
-    },
-    {
-     "id": 19,
-     "name": "",
-     "type": "",
-     "rotation": 0,
-     "visible": true,
      "x": 303,
-     "y": 165,
+     "y": 171,
      "width": 11,
-     "height": 11
+     "height": 5,
+     "lift": 28
     }
    ],
    "opacity": 1,
@@ -244,7 +245,7 @@
    "type": "objectgroup",
    "objects": [
     {
-     "id": 20,
+     "id": 19,
      "name": "player",
      "type": "",
      "rotation": 0,
@@ -259,6 +260,68 @@
    "visible": true,
    "x": 0,
    "y": 0
+  }
+ ],
+ "props": [
+  {
+   "sprite": "workbench",
+   "x": 100,
+   "front": 96
+  },
+  {
+   "sprite": "printer",
+   "x": 154,
+   "front": 85
+  },
+  {
+   "sprite": "crate_wide",
+   "x": 20,
+   "front": 136
+  },
+  {
+   "sprite": "crate",
+   "x": 40,
+   "front": 140
+  },
+  {
+   "sprite": "plant",
+   "x": 160,
+   "front": 142
+  },
+  {
+   "sprite": "desk",
+   "x": 228,
+   "front": 98
+  },
+  {
+   "sprite": "shelf",
+   "x": 288,
+   "front": 85
+  },
+  {
+   "sprite": "bigtable",
+   "x": 246,
+   "front": 156
+  },
+  {
+   "sprite": "arcade_a",
+   "x": 326,
+   "front": 144
+  },
+  {
+   "sprite": "arcade_b",
+   "x": 346,
+   "front": 144
+  },
+  {
+   "sprite": "crate",
+   "x": 366,
+   "front": 164
+  },
+  {
+   "sprite": "plant",
+   "x": 302,
+   "front": 176
   }
  ]
 }

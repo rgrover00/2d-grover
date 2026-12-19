@@ -96,6 +96,7 @@ export class ChunkManager {
     group.position.set(0, -index * STOREY_HEIGHT, index * this.depth);
     const art = new THREE.Mesh(floor.artGeometry, floor.artMaterial);
     group.add(art, new THREE.Mesh(floor.solidGeometry, SOLID_MATERIAL));
+    if (floor.propGeometry) group.add(new THREE.Mesh(floor.propGeometry, floor.propMaterial));
     group.updateMatrixWorld(true); // so raycasts work before the next render
     this.#scene.add(group);
     this.#chunks.set(index, { group, art });
