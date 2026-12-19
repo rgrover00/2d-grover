@@ -80,9 +80,21 @@ Each floor is drawn with two draw calls (one textured mesh, one solid-colour mes
 
 ---
 
+## 🚀 Deploy (Docker)
+
+```bash
+docker compose up -d --build   # builds the site and serves it on port 8125
+```
+
+The container is nginx serving the built files (`Dockerfile`, `deploy/nginx.conf`); `/healthz` answers `ok` for a reverse proxy's health check. Put `VITE_GA_MEASUREMENT_ID` in `.env` before building to enable Google Analytics. Run the same command again after pulling new code.
+
+---
+
 ## 🌐 Live Demo
 
-👉 Play it here: [2d-grover.pages.dev](https://2d-grover.pages.dev/)
+👉 3D version: [3d.ronniegrover.com](https://3d.ronniegrover.com/)
+
+👉 Original 2D version: [2d-grover.pages.dev](https://2d-grover.pages.dev/)
 
 ---
 
